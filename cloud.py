@@ -73,6 +73,17 @@ class Cloud:
             self.close()
             raise
 
+    def mkdir(self, parts):
+        if not parts:
+            raise ValueError(tr("Invalid filename"))
+        self.request(self.remote(parts), mkdir=True)
+
+    def remove_folder(self, parts):
+        if not parts:
+            raise ValueError(tr("Invalid filename"))
+        if self.request(self.remote(parts), delete=True, recursive=True).get("ok") is not True:
+            raise RuntimeError(tr("Operation failed"))
+
     def delete(self, parts):
         if not parts:
             raise ValueError(tr("Operation failed"))
@@ -80,15 +91,19 @@ class Cloud:
         if reply.get("ok") is not True:
             raise RuntimeError(tr("Operation failed"))
 
-    def request(self, path=None, upload=None, download=False, delete=False):
+    def request(self, path=None, upload=None, download=False, delete=False, mkdir=False, recursive=False):
         if not self.token:
             raise RuntimeError(tr("Connection canceled"))
         url = self.agent + "api/files"
         headers = {}
         body = None
-        if delete:
+        if mkdir:
+            url += "/mkdir"
             headers["Content-Type"] = "application/json"
-            body = json.dumps(dict(path=path, recursive=False)).encode()
+            body = json.dumps(dict(path=path)).encode()
+        elif delete:
+            headers["Content-Type"] = "application/json"
+            body = json.dumps(dict(path=path, recursive=recursive)).encode()
         elif upload is not None:
             url += "/upload-stream"
             boundary = secrets.token_hex(24)
@@ -113,7 +128,7 @@ class Cloud:
                 raise
             refreshed = self.renew()
             # Never repeat a write across an interactive change of account.
-            if not refreshed and (delete or upload is not None):
+            if not refreshed and (delete or mkdir or upload is not None):
                 raise RuntimeError(tr("Operation failed")) from exc
             response = send()
         with response:

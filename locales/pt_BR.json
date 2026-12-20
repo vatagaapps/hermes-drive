@@ -143,7 +143,10 @@
   "Selected files: {}": "Arquivos selecionados: {}",
   "Open folder": "Abrir pasta",
   "Select all": "Selecionar tudo",
-  "Failed files: {} / {}": "Arquivos com erro: {} de {}",
   "Downloaded files: {} / {}": "Arquivos baixados: {} de {}",
-  "Permanently delete {} files?": "Excluir {} arquivos permanentemente?"
+  "Permanently delete {} files?": "Excluir {} arquivos permanentemente?",
+  "New folder…": "Nova pasta…",
+  "Creating folder…": "Criando pasta…",
+  "Permanently delete the selected folders and all their contents?": "Excluir permanentemente as pastas selecionadas e todo o conteúdo delas?",
+  "Failed items: {} / {}": "Falhas: {} de {}"
 }

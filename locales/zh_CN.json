@@ -143,7 +143,10 @@
   "Selected files: {}": "已选择文件：{}",
   "Open folder": "打开文件夹",
   "Select all": "全选",
-  "Failed files: {} / {}": "失败文件：{} / {}",
   "Downloaded files: {} / {}": "已下载文件：{} / {}",
-  "Permanently delete {} files?": "永久删除 {} 个文件？"
+  "Permanently delete {} files?": "永久删除 {} 个文件？",
+  "New folder…": "新建文件夹…",
+  "Creating folder…": "正在创建文件夹…",
+  "Permanently delete the selected folders and all their contents?": "永久删除选中的文件夹及其中的所有内容？",
+  "Failed items: {} / {}": "失败：{} / {}"
 }

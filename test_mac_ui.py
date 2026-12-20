@@ -186,3 +186,44 @@ class CloudWindow(unittest.TestCase):
                 self.assertEqual(w.drive.transfer.call_count, 2)
                 w.drive.transfer.assert_has_calls([call(["x"], "/tmp/x", True), call(["y"], "/tmp/y", True)])
             w.close()
+
+    def test_folder_actions(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock
+        from main import QApplication, Window
+        from PySide6.QtWidgets import QMessageBox, QInputDialog
+        from PySide6.QtTest import QTest
+        from PySide6.QtCore import Qt
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp, patch("main.PROFILE", Path(tmp)/"profile"), patch.object(Window, "setup_tray"):
+            w = Window()
+            w.show()
+            w.saved = dict(name="Example", root="/", cloud=True)
+            w.drive = Mock()
+            w.drive.remote.side_effect = lambda parts: "/".join(parts)
+            w.drive.listing.return_value = [dict(Name="New", IsDir=True, Size=0, ModTime="")]
+            w.pages.setCurrentIndex(1)
+            w.sync_disk()
+            w.display(["parent"], [])
+            w.job = lambda title, work, done, *args: done(work())
+            w.activateWindow()
+            app.processEvents()
+            with patch.object(QInputDialog, "getText", return_value=("../other", True)):
+                w.new_folder()
+                w.drive.mkdir.assert_not_called()
+            with patch.object(QInputDialog, "getText", return_value=("New", True)):
+                QTest.keyClick(w.tree, Qt.Key_N, Qt.ControlModifier | Qt.ShiftModifier)
+                w.drive.mkdir.assert_called_once_with(["parent","New"])
+                w.new_folder()
+                w.drive.mkdir.assert_called_once()
+            self.assertEqual(w.selected_folders(), ["New"])
+            self.assertTrue(w.delete_file_btn.isEnabled())
+            self.assertFalse(w.download_btn.isEnabled())
+            with patch.object(QMessageBox, "exec", lambda box: box.button(QMessageBox.Cancel).click()):
+                w.delete_file_btn.trigger()
+                w.drive.remove_folder.assert_not_called()
+            with patch.object(QMessageBox, "exec", lambda box: next(b for b in box.buttons() if box.buttonRole(b) == QMessageBox.DestructiveRole).click()):
+                w.delete_file_btn.trigger()
+                w.drive.remove_folder.assert_called_once_with(["parent", "New"])
+                w.drive.delete.assert_not_called()
+            w.close()

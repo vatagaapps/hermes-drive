@@ -166,6 +166,7 @@ def setup_browser(w):
 
     w.up = action("chevron.up", tr("Up"), "Ctrl+Up", lambda: w.refresh(w.parts[:-1]))
     action("arrow.clockwise", tr("Refresh"), "Ctrl+R", lambda: w.refresh())
+    w.new_folder_btn = action("folder.badge.plus", tr("New folder…"), "Ctrl+Shift+N", w.new_folder)
     spacer = QWidget()
     spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
     tools.addWidget(spacer)

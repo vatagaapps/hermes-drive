@@ -38,6 +38,16 @@ class Integration(unittest.TestCase):
                     self.assertEqual(key_locked(root / name), bool(secret))
                     keyed = drive.Drive(dict(d.profile, mode=1, key=str(root / name)), secret)
                     self.assertEqual(keyed.listing([])[0]["Name"], "Документы")
+                created = ["Документы", "New folder"]
+                d.mkdir(created)
+                nested = server.joinpath(*created)
+                self.assertTrue(nested.is_dir())
+                (nested / "file").write_text("temporary")
+                with self.assertRaises(ValueError):
+                    d.remove_folder([])
+                d.remove_folder(created)
+                self.assertFalse(nested.exists())
+                self.assertTrue((server / "Документы").is_dir())
                 src = root / "in.txt"
                 src.write_text("Привет", encoding="utf-8")
                 parts = ["Документы", "test file.txt"]

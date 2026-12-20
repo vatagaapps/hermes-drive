@@ -473,7 +473,7 @@ class Servers:
         if hasattr(self, "delete_file_btn"):
             self.finder_title.setVisible(not cloud)
             self.connection.setVisible(not cloud)
-            self.delete_file_btn.setVisible(cloud)
+            self.delete_file_btn.setVisible(True)
         for widget in (self.mount_btn, self.open_btn, self.disk_state):
             widget.setVisible(not cloud)
         self.mount_btn.setText(tr("Unmount") if info else tr("Mount"))

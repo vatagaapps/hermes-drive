@@ -105,6 +105,23 @@ class Drive:
     def listing(self, parts):
         return json.loads(run(self.cmd + ["lsjson", self.remote(parts)], self.env))
 
+    def mkdir(self, parts):
+        if not parts:
+            raise ValueError(tr("Invalid filename"))
+        run(self.cmd + ["mkdir", self.remote(parts)], self.env)
+
+    def remove_folder(self, parts):
+        if not parts:
+            raise ValueError(tr("Invalid filename"))
+        path = self.remote(parts)
+        # Verify each descendant without following links before a recursive deletion.
+        for index, name in enumerate(parts):
+            parent = self.remote(parts[:index])
+            rows = json.loads(run(self.cmd + ["lsjson", "--sftp-skip-links", parent], self.env))
+            if not any(row["Name"] == name and row["IsDir"] for row in rows):
+                raise ValueError(tr("Invalid filename"))
+        run(self.cmd + ["purge", "--sftp-skip-links", path], self.env, timeout=None)
+
     def transfer(self, parts, local, upload):
         if upload and any(entry["Name"] == parts[-1] for entry in self.listing(parts[:-1])):
             raise FileExistsError(tr("A file or folder with this name already exists on the server"))

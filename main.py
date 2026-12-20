@@ -8,7 +8,7 @@ import sys
 from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QFileDialog, QFrame, QGridLayout, QHeaderView, QHBoxLayout, QLabel,
+    QApplication, QComboBox, QFileDialog, QInputDialog, QFrame, QGridLayout, QHeaderView, QHBoxLayout, QLabel,
     QLineEdit, QMessageBox, QPushButton, QStackedWidget, QStyle, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget, QMenu, QSystemTrayIcon,
 )
@@ -398,11 +398,15 @@ class Window(Servers, QWidget):
     def selected_files(self):
         return [item.text(0) for item in self.tree.selectedItems() if not item.data(0, Qt.UserRole)]
 
+    def selected_folders(self):
+        return [item.text(0) for item in self.tree.selectedItems() if item.data(0, Qt.UserRole)]
+
     def update_download(self):
         count = len(self.selected_files())
         self.download_btn.setEnabled(bool(count))
         if MAC:
-            self.delete_file_btn.setEnabled(bool(count and self.saved.get("cloud")))
+            folders = self.selected_folders()
+            self.delete_file_btn.setEnabled(bool(self.saved.get("cloud") if count else folders))
             if not self.future and self.pages.currentIndex() == 1:
                 self.status.setText(tr("Selected files: {}").format(count) if count else
                                     tr("Items in folder: {}").format(self.tree.topLevelItemCount()))
@@ -422,10 +426,11 @@ class Window(Servers, QWidget):
             menu.addAction(tr("Open folder"), lambda: self.activate(item, 0))
         if self.selected_files():
             menu.addAction(self.download_btn)
-            if self.saved.get("cloud"):
-                menu.addAction(self.delete_file_btn)
+        if self.delete_file_btn.isEnabled() and item:
+            menu.addAction(self.delete_file_btn)
         if menu.actions():
             menu.addSeparator()
+        menu.addAction(self.new_folder_btn)
         menu.addAction(tr("Upload…"), self.upload)
         menu.addAction(tr("Refresh"), lambda: self.refresh())
         menu.addSeparator()
@@ -573,7 +578,7 @@ class Window(Servers, QWidget):
                 box.setWindowTitle("Hermes Drive")
                 box.setTextFormat(Qt.PlainText)
                 box.setIcon(QMessageBox.Warning)
-                box.setText(tr("Failed files: {} / {}").format(len(errors), len(entries)))
+                box.setText(tr("Failed items: {} / {}").format(len(errors), len(entries)))
                 box.setDetailedText("\n".join(errors))
                 box.exec()
             if refresh:
@@ -583,17 +588,48 @@ class Window(Servers, QWidget):
 
         self.job(message, work, completed)
 
+    def new_folder(self):
+        if self.future or not self.drive:
+            return
+        drive, folder = self.drive, self.parts.copy()
+        name, accepted = QInputDialog.getText(self, tr("New folder…"), tr("Name"))
+        if not accepted or self.drive is not drive or self.parts != folder or self.future:
+            return
+        name = name.strip()
+        if name in ("", ".", "..") or any(c in name for c in "/\\\0"):
+            self.status.setText(tr("Invalid filename"))
+            return
+        if any(self.tree.topLevelItem(i).text(0) == name for i in range(self.tree.topLevelItemCount())):
+            self.status.setText(tr("A file or folder with this name already exists on the server"))
+            return
+
+        def created(_):
+            def show(rows):
+                self.display(folder, rows)
+                for item in self.tree.findItems(name, Qt.MatchExactly):
+                    if item.data(0, Qt.UserRole):
+                        self.tree.setCurrentItem(item)
+                        self.tree.scrollToItem(item)
+                        break
+            self.job(tr("Loading folder…"), lambda: drive.listing(folder), show)
+
+        self.job(tr("Creating folder…"), lambda: drive.mkdir(folder + [name]), created)
+
     def delete_file(self):
-        names = self.selected_files()
-        if self.future or not self.drive or not self.saved.get("cloud") or not names:
+        files = self.selected_files()
+        names = files or self.selected_folders()
+        if self.future or not self.drive or not names or (files and not self.saved.get("cloud")):
             return
         drive, folder = self.drive, self.parts.copy()
         prompt = QMessageBox(self)
         prompt.setWindowTitle(tr("Delete"))
         prompt.setIcon(QMessageBox.Warning)
         prompt.setTextFormat(Qt.PlainText)
-        prompt.setText(tr("Permanently delete this file?") if len(names) == 1 else
-                       tr("Permanently delete {} files?").format(len(names)))
+        if files:
+            prompt.setText(tr("Permanently delete this file?") if len(names) == 1 else
+                           tr("Permanently delete {} files?").format(len(names)))
+        else:
+            prompt.setText(tr("Permanently delete the selected folders and all their contents?"))
         paths = [drive.remote(folder + [name]) for name in names]
         prompt.setInformativeText(self.server_title() + "\n" + "\n".join(paths[:5]) +
                                   ("\n…" if len(paths) > 5 else ""))
@@ -604,7 +640,8 @@ class Window(Servers, QWidget):
         prompt.setDefaultButton(QMessageBox.Cancel)
         prompt.exec()
         if prompt.clickedButton() == remove and self.drive is drive and not self.future and self.parts == folder:
-            self.file_batch(tr("Deleting…"), names, lambda name: drive.delete(folder + [name]))
+            operation = drive.delete if files else drive.remove_folder
+            self.file_batch(tr("Deleting…"), names, lambda name: operation(folder + [name]))
 
     def download(self):
         names = self.selected_files()

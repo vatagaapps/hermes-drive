@@ -83,3 +83,22 @@ class TestCloud(unittest.TestCase):
         self.assertEqual(req.get_method(), "DELETE")
         self.assertEqual(req.get_header("Authorization"), "Bearer new")
         self.assertEqual(json.loads(req.data), dict(path="/workspace/folder/test", recursive=False))
+
+    def test_folders(self):
+        import json
+        c = Cloud(ORIGIN)
+        c.token = "test"
+        c.root = "/workspace"
+        c.opener = Mock()
+        c.opener.open.side_effect = [reply(b'{"ok":true}'), reply(b'{"ok":true}')]
+        for parts in ([], [".."], ["a/b"]):
+            with self.assertRaises(ValueError):
+                c.remove_folder(parts)
+        c.mkdir(["Новая папка"])
+        c.remove_folder(["Новая папка"])
+        create, delete = [call.args[0] for call in c.opener.open.call_args_list]
+        self.assertEqual(create.full_url, ORIGIN + "api/files/mkdir")
+        self.assertEqual(create.get_method(), "POST")
+        self.assertEqual(json.loads(create.data), {"path":"/workspace/Новая папка"})
+        self.assertEqual(delete.get_method(), "DELETE")
+        self.assertEqual(json.loads(delete.data), {"path":"/workspace/Новая папка", "recursive":True})

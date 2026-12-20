@@ -14,4 +14,5 @@ ln -s "$(cd "$app" && pwd)/Contents/Resources" "$tmp/Test.app/Contents/Resources
 cp macos/Info.plist "$tmp/Test.app/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string app.hermesdrive.smoke "$tmp/Test.app/Contents/Info.plist"
 swiftc -swift-version 5 -D SMOKE_TEST -target arm64-apple-macos13.0 -module-cache-path build/SwiftCache macos/*.swift -o "$tmp/Test.app/Contents/MacOS/Hermes Drive"
+cp -R "$tmp/Test.app" "$tmp/Copy.app"
 HOME="$tmp/home" "$tmp/Test.app/Contents/MacOS/Hermes Drive"

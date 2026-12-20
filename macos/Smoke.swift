@@ -13,11 +13,21 @@ func smokeTest(_ client:Client) {
         client.filter()
         precondition(client.rows.count == 1)
         client.window.close()
-        client.show()
-        client.state.removeValue(forKey:"current")
-        client.showServers()
-        print("AppKit smoke OK")
-        NSApp.terminate(nil)
+        precondition(!client.window.isVisible)
+        precondition(!CommandLine.arguments.contains("--second-copy"), "Second instance started")
+        let duplicate = Process()
+        duplicate.executableURL = Bundle.main.bundleURL.deletingLastPathComponent()
+            .appendingPathComponent("Copy.app/Contents/MacOS/Hermes Drive")
+        duplicate.arguments = ["--second-copy"]
+        try! duplicate.run()
+        DispatchQueue.main.asyncAfter(deadline:.now()+1.5) {
+            precondition(!duplicate.isRunning && duplicate.terminationStatus == 0)
+            precondition(client.window.isVisible && client.enabled("upload"))
+            client.state.removeValue(forKey:"current")
+            client.showServers()
+            print("AppKit smoke and second-copy reopen OK")
+            NSApp.terminate(nil)
+        }
     }
 }
 #endif

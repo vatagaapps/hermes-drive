@@ -141,8 +141,10 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
             update()
         }
     }
+    @objc func reopenWindow(_ notification: Notification) { show() }
     @objc func show() {
         NSApp.setActivationPolicy(.regular)
+        if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
     }
@@ -495,9 +497,19 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
     }
 }
 
+do {
+    guard try SingleInstance.acquire() else { exit(EXIT_SUCCESS) }
+} catch {
+    _ = NSApplication.shared
+    NSAlert(error: error).runModal()
+    exit(EXIT_FAILURE)
+}
 let application = NSApplication.shared
 let client = Client()
 application.delegate = client
+DistributedNotificationCenter.default().addObserver(client, selector: #selector(Client.reopenWindow(_:)),
+                                                     name: SingleInstance.reopen, object: nil,
+                                                     suspensionBehavior: .deliverImmediately)
 #if SMOKE_TEST
 smokeTest(client)
 #endif

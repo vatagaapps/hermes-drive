@@ -37,6 +37,8 @@ class Servers:
         top.addWidget(brand())
         top.addWidget(QLabel(tr("<h3>Hermes Servers</h3>")))
         top.addStretch()
+        if sys.platform == "darwin":
+            top.addWidget(btn("Hermes Cloud…", self.open_cloud))
         top.addWidget(btn(tr("Settings…"), self.preferences))
         box.addLayout(top)
         self.servers = QTreeWidget()
@@ -133,11 +135,33 @@ class Servers:
         self.servers.setVisible(bool(self.store.servers))
         self.selection()
 
+    def open_cloud(self):
+        if self.future:
+            return
+        from cloud import Cloud
+        try:
+            session = Cloud()
+        except OSError as exc:
+            QMessageBox.warning(self, "Hermes Cloud", str(exc))
+            return
+
+        def connected(rows):
+            self.current = None
+            self.drive = session
+            self.saved = dict(host=session.agent, root=session.root, cloud=True)
+            self.pages.setCurrentIndex(1)
+            self.sync_disk()
+            self.display([], rows)
+
+        self.job("Nous Portal", session.connect, connected)
+
     def show_servers(self):
         if self.future:
             return
         self.password.clear()
         self.set_connected(False)
+        if self.drive and self.saved.get("cloud"):
+            self.drive.close()
         self.drive = None
         self.tree.clear()
         self.pages.setCurrentIndex(2)
@@ -344,6 +368,9 @@ class Servers:
         info = self.mounts.get(self.current)
         self.process = info["process"] if info else None
         self.target = info["target"] if info else ""
+        cloud = bool(self.drive and self.saved.get("cloud"))
+        for widget in (self.mount_btn, self.open_btn, self.disk_state):
+            widget.setVisible(not cloud)
         self.mount_btn.setText(tr("Unmount") if info else tr("Mount"))
         self.open_btn.setEnabled(bool(info and info["ready"]))
         self.disk_state.setText((tr("Drive mounted") if info["ready"] else tr("Connecting…")) if info else tr("Drive unmounted"))

@@ -131,5 +131,7 @@
   "Install FUSE 3 and check access to /dev/fuse.": "Установите FUSE 3 и проверьте доступ к /dev/fuse.",
   "Ready to mount.": "Можно подключить диск.",
   "Install WinFsp to mount a drive.": "Для подключения диска установите WinFsp.",
-  "Enable OpenSSH Client in Windows Optional Features.": "Включите клиент OpenSSH в дополнительных компонентах Windows."
+  "Enable OpenSSH Client in Windows Optional Features.": "Включите клиент OpenSSH в дополнительных компонентах Windows.",
+  "Open your agent’s dashboard, then click here to connect": "Откройте панель агента и нажмите здесь для подключения",
+  "Dashboard file access failed ({})": "Нет доступа к файлам агента ({})"
 }

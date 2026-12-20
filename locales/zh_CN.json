@@ -131,5 +131,7 @@
   "Install FUSE 3 and check access to /dev/fuse.": "请安装 FUSE 3 并检查 /dev/fuse 的访问权限。",
   "Ready to mount.": "可以挂载。",
   "Install WinFsp to mount a drive.": "请安装 WinFsp 以挂载磁盘。",
-  "Enable OpenSSH Client in Windows Optional Features.": "请在 Windows 可选功能中启用 OpenSSH 客户端。"
+  "Enable OpenSSH Client in Windows Optional Features.": "请在 Windows 可选功能中启用 OpenSSH 客户端。",
+  "Open your agent’s dashboard, then click here to connect": "打开智能体控制面板，然后点击此处连接",
+  "Dashboard file access failed ({})": "文件访问失败 ({})"
 }

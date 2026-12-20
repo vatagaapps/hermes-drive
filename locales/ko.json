@@ -131,5 +131,7 @@
   "Install FUSE 3 and check access to /dev/fuse.": "FUSE 3를 설치하고 /dev/fuse 접근 권한을 확인하세요.",
   "Ready to mount.": "마운트할 준비가 되었습니다.",
   "Install WinFsp to mount a drive.": "디스크를 마운트하려면 WinFsp를 설치하세요.",
-  "Enable OpenSSH Client in Windows Optional Features.": "Windows 선택적 기능에서 OpenSSH 클라이언트를 활성화하세요."
+  "Enable OpenSSH Client in Windows Optional Features.": "Windows 선택적 기능에서 OpenSSH 클라이언트를 활성화하세요.",
+  "Open your agent’s dashboard, then click here to connect": "에이전트 대시보드를 열고 여기를 클릭하여 연결",
+  "Dashboard file access failed ({})": "파일 접근 실패 ({})"
 }

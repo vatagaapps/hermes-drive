@@ -131,5 +131,7 @@
   "Install FUSE 3 and check access to /dev/fuse.": "Installez FUSE 3 et vérifiez l’accès à /dev/fuse.",
   "Ready to mount.": "Montage possible.",
   "Install WinFsp to mount a drive.": "Installez WinFsp pour monter un disque.",
-  "Enable OpenSSH Client in Windows Optional Features.": "Activez le client OpenSSH dans les fonctionnalités facultatives de Windows."
+  "Enable OpenSSH Client in Windows Optional Features.": "Activez le client OpenSSH dans les fonctionnalités facultatives de Windows.",
+  "Open your agent’s dashboard, then click here to connect": "Ouvrez le tableau de bord de l’agent et cliquez ici pour vous connecter",
+  "Dashboard file access failed ({})": "Échec de l’accès aux fichiers ({})"
 }

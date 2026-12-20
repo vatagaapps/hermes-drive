@@ -233,7 +233,7 @@ class Window(Servers, QWidget):
         self.indicator.setText(state if self.drive else tr("Mounted volumes: ") + str(sum(i["ready"] for i in self.mounts.values())))
         self.finder_action.setEnabled(mounted and not self.future)
         self.disk_action.setText(tr("Unmount") if self.process else tr("Mount"))
-        self.disk_action.setEnabled(bool(self.drive and not self.future))
+        self.disk_action.setEnabled(bool(self.drive and not self.future and not self.saved.get("cloud")))
 
     def show_window(self):
         if MAC and self.tray:
@@ -401,6 +401,8 @@ class Window(Servers, QWidget):
 
     def set_connected(self, connected):
         self.connection.setText(tr("●  SSH connected") if connected else tr("●  Not connected"))
+        if connected and self.saved.get("cloud"):
+            self.connection.setText("●  Hermes Cloud")
         self.connection.setObjectName("online" if connected else "offline")
         self.connection.style().polish(self.connection)
 
@@ -537,6 +539,8 @@ class Window(Servers, QWidget):
                      lambda _: self.refresh())
 
     def toggle_mount(self):
+        if self.saved.get("cloud"):
+            return
         if self.process:
             self.stop_disk(self.current)
         elif (MAC or LINUX or WINDOWS) and not self.recheck():

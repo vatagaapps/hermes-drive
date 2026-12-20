@@ -61,6 +61,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
     var servers = [Object](), files = [Object](), rows = [Object]()
     var history = [[String]](), position = -1
     var parts:[String] { position < 0 ? [] : history[position] }
+    var folderEditor: NSTextField?
     var busy = false, startup = [String]()
     var current:Object? { servers.first { $0.text("id") == state.text("current") } }
     var browsing:Bool { current != nil }
@@ -269,7 +270,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
     }
     func enabled(_ id:String)->Bool {
         if ["show","close","quit"].contains(id) { return true }
-        if busy || NSApp.modalWindow != nil { return false }
+        if busy || folderEditor != nil || NSApp.modalWindow != nil { return false }
         let mounted = server?.flag("mounted") == true
         switch id {
         case "back": return position > 0
@@ -428,7 +429,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
         normalStatus = "/" + parts.joined(separator:"/") + "   ·   " + t("Items in folder: {}").replacingOccurrences(of:"{}",with:String(rows.count))
         update()
     }
-    func controlTextDidChange(_ notification:Notification) { if browsing { filter() } }
+    func controlTextDidChange(_ notification:Notification) { if browsing && notification.object as? NSSearchField === search { filter() } }
     func display(_ data:Object, path:[String], index:Int? = nil) {
         if let index { position = index }
         else if position == -1 || path != parts {
@@ -451,7 +452,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
         call("list",["parts":path],"Loading folder…") { self.display($0,path:path,index:index) }
     }
     @objc func activateRow() {
-        guard !busy, selection.count == 1 else { return }
+        guard !busy, folderEditor == nil, selection.count == 1 else { return }
         if !browsing { connect(["id":selection[0].text("id")]); return }
         if selection[0].flag("IsDir") { load(parts + [selection[0].text("Name")]) }
         else { download() }
@@ -492,18 +493,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
             nextMount()
         case "download": download()
         case "upload": upload()
-        case "mkdir":
-            if let value = ask("New folder…","Name") {
-                call("mkdir",["parts":parts,"name":value],"Creating folder…") { [self] _ in
-                    call("list",["parts":parts],"Loading folder…") { [self] reply in
-                        display(reply,path:parts)
-                        if let i = rows.firstIndex(where:{$0.text("Name") == value && $0.flag("IsDir")}) {
-                            table.selectRowIndexes([i],byExtendingSelection:false)
-                            table.scrollRowToVisible(i)
-                        }
-                    }
-                }
-            }
+        case "mkdir": beginFolder()
         case "delete": deleteSelection()
         default: break
         }

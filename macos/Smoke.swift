@@ -12,6 +12,17 @@ func smokeTest(_ client:Client) {
         client.search.stringValue = "Des"
         client.filter()
         precondition(client.rows.count == 1)
+        client.beginFolder()
+        let editor = client.folderEditor!.currentEditor() as! NSTextView
+        precondition(editor.selectedRange().length == (editor.string as NSString).length)
+        precondition(editor.string == "Новая папка")
+        editor.insertText("Design", replacementRange: editor.selectedRange())
+        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        precondition(client.folderEditor != nil && !client.busy)
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        precondition(client.folderEditor == nil && client.rows.count == 1 && !client.busy)
+        precondition(client.search.stringValue == "Des")
+        print("Inline selection, duplicate and cancel OK")
         client.window.close()
         precondition(!client.window.isVisible)
         precondition(client.tray.isVisible && client.tray.button?.image?.isTemplate == true)

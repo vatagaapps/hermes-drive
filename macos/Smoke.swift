@@ -6,7 +6,24 @@ func smokeTest(_ client:Client) {
         precondition(client.language == "ru" && client.rows.count == 1)
         client.state["current"] = "demo"
         client.layoutPage()
-        client.display(["rows":[["Name":"Design","IsDir":true],["Name":"Example.txt","IsDir":false,"Size":2048]]],path:[])
+        client.display(["rows":[
+            ["Name":"Design","IsDir":true],
+            ["Name":"File10","Size":20,"ModifiedAt":20],
+            ["Name":"File2","Size":1000,"ModifiedAt":30],
+            ["Name":"File1","Size":120,"ModifiedAt":10]
+        ]],path:[])
+        client.table.selectRowIndexes([1,3],byExtendingSelection:false)
+        for (index, expected) in [["File1","File2","File10"],["File10","File1","File2"],["File1","File10","File2"]].enumerated() {
+            let descriptor = client.table.tableColumns[index].sortDescriptorPrototype!
+            for ascending in [true,false] {
+                let sort = ascending ? descriptor : descriptor.reversedSortDescriptor as! NSSortDescriptor
+                client.table.sortDescriptors = [sort]
+                precondition(client.rows.first?.text("Name") == "Design")
+                precondition(client.rows.dropFirst().map { $0.text("Name") } == (ascending ? expected : Array(expected.reversed())))
+                precondition(Set(client.selection.map { $0.text("Name") }) == Set(["File1","File10"]))
+            }
+        }
+        print("Native column sort and selection OK")
         client.table.selectRowIndexes([1],byExtendingSelection:false)
         precondition(client.enabled("download"))
         client.search.stringValue = "Des"

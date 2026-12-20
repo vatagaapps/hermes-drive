@@ -85,7 +85,7 @@ class CloudWindow(unittest.TestCase):
             w = Window()
             w.show()
             app.processEvents()
-            with patch.object(QInputDialog, "getItem", return_value=("Hermes Cloud", True)), patch.object(w, "portal_login") as login:
+            with patch.object(QInputDialog, "getItem", return_value=("Nous Portal", True)), patch.object(w, "portal_login") as login:
                 w.choose_protocol()
                 login.assert_called_once()
             drive = cls.return_value

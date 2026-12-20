@@ -115,7 +115,7 @@ class Servers:
             name = p["name"] or p["host"]
             if uid == self.store.default:
                 name += "  ·  " + tr("Default")
-            state = "Hermes Cloud" if p.get("cloud") else tr("Unmounted")
+            state = "Nous Portal" if p.get("cloud") else tr("Unmounted")
             if uid in self.mounts:
                 state = tr("Mounted") if self.mounts[uid]["ready"] else tr("Connecting…")
             elif uid in self.errors:
@@ -200,7 +200,7 @@ class Servers:
         try:
             session = Cloud(origin, restore=bool(key))
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Hermes Cloud", str(exc))
+            QMessageBox.warning(self, "Nous Portal", str(exc))
             return
 
         def connected(rows):
@@ -212,14 +212,14 @@ class Servers:
             self.show_window()
             self.drive = session
             if session.storage_error:
-                QMessageBox.warning(self, "Hermes Cloud", str(session.storage_error))
+                QMessageBox.warning(self, "Nous Portal", str(session.storage_error))
             self.pages.setCurrentIndex(1)
             self.sync_disk()
             self.display([], rows)
 
         def failed(exc):
             self.show_window()
-            QMessageBox.warning(self, "Hermes Cloud", str(exc))
+            QMessageBox.warning(self, "Nous Portal", str(exc))
 
         self.job(tr("Connecting…") if key else tr("Continue in your browser…"), session.connect, connected, failed)
 
@@ -264,7 +264,7 @@ class Servers:
                 try:
                     session(profile["host"], remove=True)
                 except OSError as exc:
-                    QMessageBox.warning(self, "Hermes Cloud", str(exc))
+                    QMessageBox.warning(self, "Nous Portal", str(exc))
                     return
             self.store.remove(key)
             self.show_servers()
@@ -272,10 +272,10 @@ class Servers:
     def choose_protocol(self):
         if sys.platform == "darwin":
             protocol, ok = QInputDialog.getItem(self, tr("Add…"), tr("Protocol"),
-                                                ["Hermes Cloud", "SSH"], 0, False)
+                                                ["Nous Portal", "SSH"], 0, False)
             if not ok:
                 return
-            if protocol == "Hermes Cloud":
+            if protocol == "Nous Portal":
                 self.portal_login()
                 return
         self.edit_new()

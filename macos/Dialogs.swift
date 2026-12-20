@@ -69,7 +69,7 @@ extension Client {
         }
     }
     func add() {
-        let choice = Choice(["Hermes Cloud","SSH"])
+        let choice = Choice(["Nous Portal","SSH"])
         guard form("Add…",[("Protocol",choice)],"Connect") else { return }
         if choice.indexOfSelectedItem == 1 { edit([:]); return }
         call("agents",[:],"Continue in your browser…") { [self] r in
@@ -85,7 +85,7 @@ extension Client {
                 host.isEditable = host.stringValue.isEmpty
             }
             picker.changed()
-            guard form("Hermes Cloud",[("Server",picker),("Hostname or IP address",host)],"Open files") else { return }
+            guard form("Nous Portal",[("Server",picker),("Hostname or IP address",host)],"Open files") else { return }
             let profile:Object = ["cloud":true,"host":host.stringValue,"name":agents[picker.indexOfSelectedItem].text("name")]
             connect(["profile":profile])
         }

@@ -105,9 +105,9 @@ The checksums verify that the files match the release assets. They do not authen
 
 ## Connect a server
 
-### Hermes Cloud on macOS
+### Nous Portal on macOS
 
-Choose **+ → Hermes Cloud**, authorize Nous Portal in your default browser, choose an agent and confirm file access. The first connection may require a second browser approval for the selected machine. Saved cloud profiles use macOS Keychain for the agent session. Removing a profile also removes its saved session. Cloud files are available inside the client, with a 16 MiB per-file transfer limit. Finder mounting is currently available for SSH profiles only.
+Choose **+ → Nous Portal**, authorize Nous Portal in your default browser, choose an agent and confirm file access. The first connection may require a second browser approval for the selected machine. Saved cloud profiles use macOS Keychain for the agent session. Removing a profile also removes its saved session. Cloud files are available inside the client, with a 16 MiB per-file transfer limit. Finder mounting is currently available for SSH profiles only.
 
 ### SSH
 

@@ -56,3 +56,13 @@ class MacCore(TestCase):
         scan.return_value = ("changed","fingerprint")
         with self.assertRaises(ValueError):
             self.core.handle(args)
+
+    def test_file_timestamps(self):
+        from mac_core import file_rows
+        rows = file_rows([{"ModTime": value} for value in (
+            "2026-12-01T10:00:00.123456789Z", "2026-12-01T12:00:00.123456+02:00",
+            "2026-12-01T10:00:00.5", "", "invalid")])
+        self.assertEqual(rows[0]["ModifiedAt"], rows[1]["ModifiedAt"])
+        self.assertIn("ModifiedAt", rows[2])
+        self.assertNotIn("ModifiedAt", rows[3])
+        self.assertNotIn("ModifiedAt", rows[4])

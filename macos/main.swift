@@ -59,6 +59,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
     lazy var tray = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
     var strings = [String:String](), language = "", state = Object()
     var servers = [Object](), files = [Object](), rows = [Object]()
+    var fileOrder = NSSortDescriptor(key:"Name", ascending:true)
     var history = [[String]](), position = -1
     var parts:[String] { position < 0 ? [] : history[position] }
     var folderEditor: NSTextField?
@@ -351,10 +352,14 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
         for (index,col) in columns.enumerated() {
             let c = NSTableColumn(identifier:.init(col.0))
             c.title = t(col.0)
+            if browsing {
+                c.sortDescriptorPrototype = NSSortDescriptor(key:col.0, ascending:true)
+            }
             c.width = CGFloat(col.1)
             c.resizingMask = index == 0 ? [.autoresizingMask,.userResizingMask] : [.userResizingMask]
             table.addTableColumn(c)
         }
+        table.sortDescriptors = browsing ? [fileOrder] : []
         table.sizeToFit()
     }
     func toolbarDefaultItemIdentifiers(_ toolbar:NSToolbar)->[NSToolbarItem.Identifier] { toolbarIDs }
@@ -403,7 +408,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
             cell.imageView?.image = symbol(p.flag("cloud") ? "cloud" : "server.rack")
         case "Folder": text = p.text("root")
         case "Favorites": text = p.flag("favorite") ? "★" : "☆"
-        default: text = p.flag("cloud") ? "Hermes Cloud" : t(p.flag("mounted") ? "Mounted" : "Unmounted")
+        default: text = p.flag("cloud") ? "Nous Portal" : t(p.flag("mounted") ? "Mounted" : "Unmounted")
         }
         cell.textField?.stringValue = text
         return cell
@@ -439,10 +444,8 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
         files = data.rows("rows").filter {
             let n = $0.text("Name")
             return !n.isEmpty && ![".",".."].contains(n) && !n.contains("/") && !n.contains("\0")
-        }.sorted {
-            if $0.flag("IsDir") != $1.flag("IsDir") { return $0.flag("IsDir") }
-            return $0.text("Name").localizedStandardCompare($1.text("Name")) == .orderedAscending
         }
+        sortFiles()
         window.title = path.last ?? name(current ?? [:])
         search.stringValue = ""
         filter()

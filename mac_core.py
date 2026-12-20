@@ -1,4 +1,6 @@
 """Private, line-delimited JSON protocol for the AppKit process. No network listener."""
+from datetime import datetime
+import re
 import json
 import os
 from pathlib import Path
@@ -12,6 +14,20 @@ import language
 from language import tr
 from portal_auth import sign_in, list_agents, agent_origin
 from profiles import Profiles, key_locked, login_item, AGENT
+
+
+def file_rows(rows):
+    # rclone uses RFC 3339 with up to nine fractional digits. Cloud returns
+    # local ISO time. Normalize both before sorting, retaining the display text.
+    for row in rows:
+        value = row.get("ModTime") or ""
+        if value:
+            stamp = re.sub(r"[.](\d+)", lambda m: "." + m[1][:6].ljust(6, "0"), value)
+            try:
+                row["ModifiedAt"] = datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+            except (ValueError, OverflowError, OSError):
+                pass
+    return rows
 
 
 class Core:
@@ -72,7 +88,7 @@ class Core:
         if args.get("mount"):
             return self.mount(key, drive)
         self.current, self.drive = key, drive
-        return dict(rows=rows, warning=str(getattr(drive, "storage_error", None) or ""))
+        return dict(rows=file_rows(rows), warning=str(getattr(drive, "storage_error", None) or ""))
 
     def mount(self, key, drive):
         if not fuse_t_available():
@@ -146,7 +162,7 @@ class Core:
         else:
             parts = a["parts"]
             if op == "list":
-                return dict(rows=self.drive.listing(parts))
+                return dict(rows=file_rows(self.drive.listing(parts)))
             if op == "mkdir":
                 name = a["name"]
                 if not name.strip() or name in (".","..") or any(c in name for c in "/\\\0"):

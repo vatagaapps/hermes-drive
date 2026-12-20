@@ -57,3 +57,11 @@ class BrowserLogin(unittest.TestCase):
         for invalid in (None, "https://demo.nousresearch.com.example.org", "http://demo.nousresearch.com",
                         "https://foo@demo.nousresearch.com", url + "?token=secret", "file:///tmp"):
             self.assertEqual(portal_auth.dashboard_url({"dashboardUrl": invalid}), portal_auth.PORTAL + "/")
+
+    def test_agent_origin(self):
+        host = "demo-123.agents.nousresearch.com"
+        expected = "https://" + host + "/"
+        self.assertEqual(portal_auth.agent_origin(host), expected)
+        self.assertEqual(portal_auth.agent_origin(expected + "dashboard"), expected)
+        for invalid in ("", host + ".example.com", "http://" + host, "portal.nousresearch.com", "https://user@" + host):
+            self.assertFalse(portal_auth.agent_origin(invalid))

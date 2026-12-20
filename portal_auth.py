@@ -132,17 +132,25 @@ def list_agents(token):
 def dashboard_url(row):
     # Agent metadata may come from a shared workspace. Never open an arbitrary
     # URL or pass the management token to the dashboard.
-    for key in ("dashboard_url", "dashboardUrl"):
+    for key in ("dashboard_url", "dashboardUrl", "url", "hostname", "host", "domain"):
         value = row.get(key)
         if not isinstance(value, str) or any(c.isspace() or ord(c) < 32 for c in value):
             continue
         try:
-            url = urlsplit(value)
+            url = urlsplit(value if "://" in value else "https://" + value)
         except ValueError:
             continue
         host = url.hostname or ""
         if (url.scheme == "https" and url.netloc == host and host.isascii()
                 and host.endswith(".nousresearch.com") and not url.query and not url.fragment
                 and all(part.replace("-", "").isalnum() for part in host.split("."))):
-            return value
+            return "https://" + host + (url.path or "/")
     return PORTAL + "/"
+
+def agent_origin(value):
+    import re
+    url = dashboard_url({"dashboard_url": value})
+    host = urlsplit(url).hostname
+    if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}\.agents\.nousresearch\.com", host):
+        return "https://" + host + "/"
+    return ""

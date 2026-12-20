@@ -13,10 +13,11 @@ LIMIT = 16 * 1024 * 1024
 
 
 class Cloud:
-    def __init__(self):
+    def __init__(self, origin=""):
+        self.origin = origin
         helper = Path(getattr(sys, "_MEIPASS", Path(__file__).parent / "build")) / "Portal"
         self.process = subprocess.Popen(
-            [str(helper), tr("Open your agent’s dashboard, then click here to connect")],
+            [str(helper), tr("Open your agent’s dashboard, then click here to connect"), origin],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 
     def close(self):
@@ -39,6 +40,8 @@ class Cloud:
         try:
             reply = self.receive()
             self.agent = reply["agent"]
+            if getattr(self, "origin", "") and not self.agent.startswith(self.origin):
+                raise RuntimeError(tr("Operation failed"))
             self.root = reply["path"]
             return self.rows(reply)
         except Exception:

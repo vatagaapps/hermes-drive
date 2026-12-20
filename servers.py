@@ -166,48 +166,49 @@ class Servers:
                     choices.addItem(name, url)
                 if agents:
                     layout.addWidget(choices)
-                hint = QLabel()
-                layout.addWidget(hint)
-                browser = QPushButton()
-                browser.setDefault(True)
+                host = QLineEdit()
+                host.setPlaceholderText("… .agents.nousresearch.com")
+                layout.addWidget(host)
+                files = QPushButton(tr("Open files"))
+                files.setDefault(True)
+                files.clicked.connect(dialog.accept)
+                layout.addWidget(files)
 
                 def update_choice():
-                    direct = choices.currentData() not in (None, portal_auth.PORTAL + "/")
-                    browser.setText("Dashboard ↗" if direct else "Nous Portal ↗")
-                    hint.setText(tr("Open in your browser") if direct else
-                                 "Cloud → Manage Agents → Configure → Open Dashboard")
+                    origin = portal_auth.agent_origin(choices.currentData() or "")
+                    host.setText(origin)
+                    host.setReadOnly(bool(origin))
 
-                def launch():
-                    if QDesktopServices.openUrl(QUrl(choices.currentData() or portal_auth.PORTAL + "/")):
-                        dialog.accept()
-                    else:
-                        hint.setText(tr("Operation failed"))
+                def validate():
+                    files.setEnabled(bool(portal_auth.agent_origin(host.text().strip())))
 
+                host.textChanged.connect(validate)
                 choices.currentIndexChanged.connect(update_choice)
                 update_choice()
-                browser.clicked.connect(launch)
-                layout.addWidget(browser)
-                layout.addWidget(btn(tr("Check file access in Hermes Drive…"), lambda: dialog.done(2)))
-                if dialog.exec() == 2:
-                    self.open_cloud()
+                validate()
+                if dialog.exec() == QDialog.Accepted:
+                    origin = portal_auth.agent_origin(host.text().strip())
+                    if origin:
+                        self.open_cloud(origin)
 
             self.job(title, lambda: portal_auth.list_agents(token), display_agents,
                      lambda exc: self.status.setText(title + " · " + tr("Could not load agents")))
 
         self.job(tr("Continue in your browser…"), portal_auth.sign_in, authorized, failed)
 
-    def open_cloud(self):
+    def open_cloud(self, origin=""):
         if self.future or self.pages.currentIndex() != 2:
             return
         from cloud import Cloud
         try:
-            session = Cloud()
+            session = Cloud(origin or "")
         except OSError as exc:
             QMessageBox.warning(self, "Hermes Cloud", str(exc))
             return
 
         def connected(rows):
             self.current = None
+            self.show_window()
             self.drive = session
             self.saved = dict(host=session.agent, root=session.root, cloud=True)
             self.pages.setCurrentIndex(1)

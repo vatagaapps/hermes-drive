@@ -47,7 +47,9 @@ return {agent:url.origin + base, path:result.path, entries:result.entries};
                           styleMask:[.titled,.closable,.resizable], backing:.buffered, defer:false)
     let web: WKWebView = { let config = WKWebViewConfiguration(); config.websiteDataStore = .nonPersistent(); return WKWebView(frame:.zero, configuration:config) }()
     let button = NSButton(title: CommandLine.arguments[1], target:nil, action:nil)
+    let target = CommandLine.arguments[2]
     var active = false
+    var probing = false
 
     func start() {
         window.delegate = self
@@ -66,7 +68,7 @@ return {agent:url.origin + base, path:result.path, entries:result.entries};
         window.center()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
-        web.load(URLRequest(url:URL(string:"https://portal.nousresearch.com/")!))
+        web.load(URLRequest(url:URL(string:target.isEmpty ? "https://portal.nousresearch.com/" : target)!))
         DispatchQueue.global().async {
             while let line = readLine() {
                 DispatchQueue.main.async { self.run(line) }
@@ -78,6 +80,21 @@ return {agent:url.origin + base, path:result.path, entries:result.entries};
     func windowWillClose(_ notification: Notification) { NSApp.terminate(nil) }
     func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
         window.title = view.url?.host ?? "Nous Portal"
+        guard !active, !probing, let url = view.url, url.scheme == "https",
+              let host = url.host, host.hasSuffix(".agents.nousresearch.com"),
+              target.isEmpty || target == "https://" + host + "/" else { return }
+        probing = true
+        button.isEnabled = false
+        let args = ["op":"list","expected":"","path":"","data":""]
+        web.callAsyncJavaScript(script, arguments:args, in:nil, in:.defaultClient) { result in
+            self.probing = false
+            self.button.isEnabled = true
+            guard self.web.url == url, !self.web.isLoading,
+                  let reply = (try? result.get()) as? [String:Any],
+                  reply["entries"] != nil else { return }
+            self.active = true
+            self.send(reply)
+        }
     }
     func webView(_ view: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
@@ -89,6 +106,7 @@ return {agent:url.origin + base, path:result.path, entries:result.entries};
         decisionHandler(!active && action.request.url?.scheme == "https" ? .allow : .cancel)
     }
     @objc func connect() {
+        guard target.isEmpty || web.url?.host == URL(string:target)?.host else { return }
         button.isEnabled = false
         active = true
         web.stopLoading()
@@ -98,10 +116,13 @@ return {agent:url.origin + base, path:result.path, entries:result.entries};
         guard active, let args = try? JSONSerialization.jsonObject(with:Data(line.utf8)) as? [String:Any] else { return }
         web.callAsyncJavaScript(script, arguments:args, in:nil, in:.defaultClient) { result in
             let reply = (try? result.get()) as? [String:Any] ?? ["error":0]
+            self.send(reply)
+        }
+    }
+    func send(_ reply: [String:Any]) {
             if self.window.isVisible { self.window.orderOut(nil) }
             let data = (try? JSONSerialization.data(withJSONObject:reply)) ?? Data("{}".utf8)
             FileHandle.standardOutput.write(data + Data([10]))
-        }
     }
 }
 let app = NSApplication.shared

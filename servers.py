@@ -38,7 +38,7 @@ class Servers:
         top.addWidget(QLabel(tr("<h3>Hermes Servers</h3>")))
         top.addStretch()
         if sys.platform == "darwin":
-            top.addWidget(btn("Hermes Cloud…", self.open_cloud))
+            top.addWidget(btn("Hermes Cloud…", self.portal_login))
         top.addWidget(btn(tr("Settings…"), self.preferences))
         box.addLayout(top)
         self.servers = QTreeWidget()
@@ -84,6 +84,8 @@ class Servers:
         prefs.setMenuRole(QAction.PreferencesRole)
         prefs.setShortcut(QKeySequence("Ctrl+,"))
         menu.addAction(tr("Mount favorites"), self.mount_favorites)
+        if sys.platform == "darwin":
+            menu.addAction("Hermes Dashboard…", self.open_cloud)
         quit_action = menu.addAction(tr("Quit Hermes Drive"), self.quit_app)
         quit_action.setMenuRole(QAction.QuitRole)
         quit_action.setShortcut(QKeySequence.Quit)
@@ -135,8 +137,41 @@ class Servers:
         self.servers.setVisible(bool(self.store.servers))
         self.selection()
 
-    def open_cloud(self):
+    def portal_login(self):
         if self.future:
+            return
+        import portal_auth
+
+        def focus():
+            import mac_dock
+            self.show_window()
+            mac_dock.message(None, mac_dock.c_bool)(
+                mac_dock.application(), mac_dock.selector(b"activateIgnoringOtherApps:"), True)
+
+        def failed(exc):
+            focus()
+            self.status.setText("Nous Portal · " + str(exc))
+
+        def authorized(token):
+            focus()
+            title = tr("Signed in to Nous Portal")
+
+            def display_agents(names):
+                self.status.setText(title)
+                box = QMessageBox(self)
+                box.setWindowTitle(title)
+                box.setTextFormat(Qt.PlainText)
+                box.setText("Hermes Cloud · " + str(len(names)) + "\n" + "\n".join(names))
+                box.setInformativeText(tr("File access requires a separate Dashboard sign-in."))
+                box.exec()
+
+            self.job(title, lambda: portal_auth.list_agents(token), display_agents,
+                     lambda exc: self.status.setText(title + " · " + tr("Could not load agents")))
+
+        self.job(tr("Continue in your browser…"), portal_auth.sign_in, authorized, failed)
+
+    def open_cloud(self):
+        if self.future or self.pages.currentIndex() != 2:
             return
         from cloud import Cloud
         try:

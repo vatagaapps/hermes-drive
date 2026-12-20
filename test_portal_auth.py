@@ -1,0 +1,52 @@
+import base64
+import hashlib
+from io import BytesIO
+import json
+import threading
+import unittest
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+from urllib.request import build_opener, ProxyHandler
+from urllib.error import HTTPError
+
+import portal_auth
+
+
+class BrowserLogin(unittest.TestCase):
+    def test_callback(self):
+        for denied in [False, True]:
+            params = {}
+            results = []
+
+            def browser(cmd, check):
+                self.assertEqual(cmd[0], "/usr/bin/open")
+                params.update(parse_qs(urlsplit(cmd[1]).query))
+                def callback():
+                    opener = build_opener(ProxyHandler({}))
+                    url = params["redirect_uri"][0] + "?state="
+                    try:
+                        opener.open(url + "invalid&code=test", timeout=3)
+                    except HTTPError as err:
+                        results.append(err.code)
+                    end = "&error=access_denied" if denied else "&code=valid"
+                    with opener.open(url + params["state"][0] + end, timeout=3) as reply:
+                        results.append(reply.status)
+                self.worker = threading.Thread(target=callback)
+                self.worker.start()
+
+            def post(path, fields, form=False):
+                if path.endswith("register"):
+                    return BytesIO(b'{"client_id":"dummy"}')
+                self.assertEqual(fields["code"], "valid")
+                digest = hashlib.sha256(fields["code_verifier"].encode()).digest()
+                self.assertEqual(base64.urlsafe_b64encode(digest).decode().rstrip("="), params["code_challenge"][0])
+                return BytesIO(json.dumps({"access_token":"test"}).encode())
+
+            with patch("portal_auth.post", post), patch("portal_auth.subprocess.run", browser):
+                if denied:
+                    with self.assertRaises(RuntimeError):
+                        portal_auth.sign_in()
+                else:
+                    self.assertEqual(portal_auth.sign_in(), "test")
+                self.worker.join()
+                self.assertEqual(results, [400, 200])

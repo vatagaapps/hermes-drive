@@ -133,5 +133,9 @@
   "Install WinFsp to mount a drive.": "Installieren Sie WinFsp zum Einbinden eines Laufwerks.",
   "Enable OpenSSH Client in Windows Optional Features.": "Aktivieren Sie den OpenSSH-Client in den optionalen Windows-Features.",
   "Open your agent’s dashboard, then click here to connect": "Agenten-Dashboard öffnen und hier klicken",
-  "Dashboard file access failed ({})": "Dateizugriff fehlgeschlagen ({})"
+  "Dashboard file access failed ({})": "Dateizugriff fehlgeschlagen ({})",
+  "Signed in to Nous Portal": "Bei Nous Portal angemeldet",
+  "File access requires a separate Dashboard sign-in.": "Für den Dateizugriff ist eine separate Dashboard-Anmeldung erforderlich.",
+  "Could not load agents": "Agenten konnten nicht geladen werden",
+  "Continue in your browser…": "Im Browser fortfahren…"
 }

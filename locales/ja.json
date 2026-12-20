@@ -133,5 +133,9 @@
   "Install WinFsp to mount a drive.": "マウントするにはWinFspをインストールしてください。",
   "Enable OpenSSH Client in Windows Optional Features.": "Windowsのオプション機能でOpenSSHクライアントを有効にしてください。",
   "Open your agent’s dashboard, then click here to connect": "エージェントのダッシュボードを開き、ここをクリックして接続",
-  "Dashboard file access failed ({})": "ファイルへのアクセスに失敗しました ({})"
+  "Dashboard file access failed ({})": "ファイルへのアクセスに失敗しました ({})",
+  "Signed in to Nous Portal": "Nous Portal にログインしました",
+  "File access requires a separate Dashboard sign-in.": "ファイルへのアクセスには Dashboard への別途ログインが必要です。",
+  "Could not load agents": "エージェントを読み込めませんでした",
+  "Continue in your browser…": "ブラウザで続行してください…"
 }

@@ -57,30 +57,44 @@ class Listener(HTTPServer):
         return sock, addr
 
 
-def sign_in():
+def sign_in(origin=None):
+    if origin is not None and (not origin or agent_origin(origin) != origin):
+        raise ValueError(tr("Operation failed"))
     with Listener(("127.0.0.1", 0), Callback) as server:
         server.address = "127.0.0.1:" + str(server.server_port)
         redirect = "http://" + server.address + "/callback"
         server.state = secrets.token_urlsafe(32)
         verifier = secrets.token_urlsafe(48)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
-        registration = dict(client_name="Hermes Drive", redirect_uris=[redirect],
-                            grant_types=["authorization_code"], response_types=["code"],
-                            token_endpoint_auth_method="none", scope=SCOPE)
-        with post("/api/oauth/register", registration) as response:
-            client = json.load(response)["client_id"]
-        common = dict(client_id=client, redirect_uri=redirect, resource=RESOURCE)
-        query = urlencode(dict(common, response_type="code", scope=SCOPE, state=server.state,
-                               code_challenge=challenge, code_challenge_method="S256"))
-        subprocess.run(["/usr/bin/open", PORTAL + "/oauth/authorize?" + query], check=True)
+        params = dict(redirect_uri=redirect, state=server.state, code_challenge=challenge,
+                      code_challenge_method="S256")
+        if origin:
+            endpoint = origin + "auth/native/authorize"
+        else:
+            registration = dict(client_name="Hermes Drive", redirect_uris=[redirect],
+                                grant_types=["authorization_code"], response_types=["code"],
+                                token_endpoint_auth_method="none", scope=SCOPE)
+            with post("/api/oauth/register", registration) as response:
+                client = json.load(response)["client_id"]
+            common = dict(client_id=client, redirect_uri=redirect, resource=RESOURCE)
+            params.update(common, response_type="code", scope=SCOPE)
+            endpoint = PORTAL + "/oauth/authorize"
+        subprocess.run(["/usr/bin/open", endpoint + "?" + urlencode(params)], check=True)
         server.timeout = 0.5
         deadline = time.monotonic() + 180
         while not hasattr(server, "code") and time.monotonic() < deadline:
             server.handle_request()
         if not getattr(server, "code", None):
             raise RuntimeError(tr("Connection canceled"))
-    fields = dict(common, grant_type="authorization_code", code=server.code, code_verifier=verifier)
-    with post("/api/oauth/token", fields, form=True) as response:
+    fields = dict(code=server.code, code_verifier=verifier)
+    if origin:
+        req = Request(origin + "auth/native/token", json.dumps(fields).encode(),
+                      {"Content-Type": "application/json"})
+        response = build_opener(NoRedirect).open(req, timeout=20)
+    else:
+        fields.update(common, grant_type="authorization_code")
+        response = post("/api/oauth/token", fields, form=True)
+    with response:
         token = json.load(response)["access_token"]
     if not token:
         raise RuntimeError(tr("Connection canceled"))

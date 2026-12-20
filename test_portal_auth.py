@@ -14,12 +14,14 @@ import portal_auth
 
 class BrowserLogin(unittest.TestCase):
     def test_callback(self):
-        for denied in [False, True]:
+        for denied, origin in [(False, None), (True, None), (False, "https://demo.agents.nousresearch.com/")]:
             params = {}
             results = []
 
             def browser(cmd, check):
                 self.assertEqual(cmd[0], "/usr/bin/open")
+                if origin:
+                    self.assertTrue(cmd[1].startswith(origin + "auth/native/authorize?"))
                 params.update(parse_qs(urlsplit(cmd[1]).query))
                 def callback():
                     opener = build_opener(ProxyHandler({}))
@@ -42,12 +44,17 @@ class BrowserLogin(unittest.TestCase):
                 self.assertEqual(base64.urlsafe_b64encode(digest).decode().rstrip("="), params["code_challenge"][0])
                 return BytesIO(json.dumps({"access_token":"test"}).encode())
 
-            with patch("portal_auth.post", post), patch("portal_auth.subprocess.run", browser):
+            def exchange(req, timeout):
+                self.assertEqual(req.full_url, origin + "auth/native/token")
+                return post(req.full_url, json.loads(req.data))
+
+            with patch("portal_auth.build_opener") as opener, patch("portal_auth.post", post), patch("portal_auth.subprocess.run", browser):
+                opener.return_value.open.side_effect = exchange
                 if denied:
                     with self.assertRaises(RuntimeError):
-                        portal_auth.sign_in()
+                        portal_auth.sign_in(origin)
                 else:
-                    self.assertEqual(portal_auth.sign_in(), "test")
+                    self.assertEqual(portal_auth.sign_in(origin), "test")
                 self.worker.join()
                 self.assertEqual(results, [400, 200])
 

@@ -132,7 +132,6 @@
   "Ready to mount.": "可以挂载。",
   "Install WinFsp to mount a drive.": "请安装 WinFsp 以挂载磁盘。",
   "Enable OpenSSH Client in Windows Optional Features.": "请在 Windows 可选功能中启用 OpenSSH 客户端。",
-  "Open your agent’s dashboard, then click here to connect": "打开智能体控制面板，然后点击此处连接",
   "Dashboard file access failed ({})": "文件访问失败 ({})",
   "Signed in to Nous Portal": "已登录 Nous Portal",
   "Could not load agents": "无法加载智能体",

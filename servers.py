@@ -85,7 +85,7 @@ class Servers:
         prefs.setShortcut(QKeySequence("Ctrl+,"))
         menu.addAction(tr("Mount favorites"), self.mount_favorites)
         if sys.platform == "darwin":
-            menu.addAction("Hermes Dashboard…", self.open_cloud)
+            menu.addAction("Hermes Dashboard…", self.portal_login)
         quit_action = menu.addAction(tr("Quit Hermes Drive"), self.quit_app)
         quit_action.setMenuRole(QAction.QuitRole)
         quit_action.setShortcut(QKeySequence.Quit)
@@ -196,12 +196,12 @@ class Servers:
 
         self.job(tr("Continue in your browser…"), portal_auth.sign_in, authorized, failed)
 
-    def open_cloud(self, origin=""):
+    def open_cloud(self, origin):
         if self.future or self.pages.currentIndex() != 2:
             return
         from cloud import Cloud
         try:
-            session = Cloud(origin or "")
+            session = Cloud(origin)
         except OSError as exc:
             QMessageBox.warning(self, "Hermes Cloud", str(exc))
             return
@@ -215,7 +215,11 @@ class Servers:
             self.sync_disk()
             self.display([], rows)
 
-        self.job("Nous Portal", session.connect, connected)
+        def failed(exc):
+            self.show_window()
+            QMessageBox.warning(self, "Hermes Cloud", str(exc))
+
+        self.job(tr("Continue in your browser…"), session.connect, connected, failed)
 
     def show_servers(self):
         if self.future:

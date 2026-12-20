@@ -132,7 +132,6 @@
   "Ready to mount.": "Listo para montar.",
   "Install WinFsp to mount a drive.": "Instala WinFsp para montar un disco.",
   "Enable OpenSSH Client in Windows Optional Features.": "Activa el cliente OpenSSH en Características opcionales de Windows.",
-  "Open your agent’s dashboard, then click here to connect": "Abre el panel del agente y pulsa aquí para conectar",
   "Dashboard file access failed ({})": "Error de acceso a los archivos ({})",
   "Signed in to Nous Portal": "Sesión iniciada en Nous Portal",
   "Could not load agents": "No se pudieron cargar los agentes",

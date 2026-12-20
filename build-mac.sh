@@ -7,8 +7,7 @@ version=${VERSION:-0.4.0}
 stdlib=$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')
 cp "$stdlib/LICENSE.txt" build/Python.txt
 iconutil -c icns build/Hermes.iconset
-swiftc -swift-version 6 -module-cache-path build/SwiftCache Portal.swift -o build/Portal
-.venv/bin/pyinstaller --add-binary "build/Portal:." --noconfirm --windowed --name 'Hermes Drive' --icon build/Hermes.icns \
+.venv/bin/pyinstaller --noconfirm --windowed --name 'Hermes Drive' --icon build/Hermes.icns \
   --add-data "locales:locales" --add-data "licenses:licenses" --add-data "LICENSE:licenses" --add-data "build/Python.txt:licenses" \
   --osx-bundle-identifier app.hermesdrive.desktop --add-binary ".venv/bin/rclone:." main.py
 app="dist/Hermes Drive.app"

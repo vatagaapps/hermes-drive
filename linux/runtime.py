@@ -31,7 +31,15 @@ def rclone(arch, cache, destination):
     archive = cache / (name + ".zip")
     if not archive.exists():
         part = archive.with_suffix(".part")
-        urllib.request.urlretrieve("https://downloads.rclone.org/v1.70.3/" + archive.name, part)
+        sources = ("https://github.com/rclone/rclone/releases/download/v1.70.3/",
+                   "https://downloads.rclone.org/v1.70.3/")
+        for source in sources:
+            try:
+                urllib.request.urlretrieve(source + archive.name, part)
+                break
+            except OSError:
+                if source == sources[-1]:
+                    raise
         part.replace(archive)
     if hashlib.sha256(archive.read_bytes()).hexdigest() != DIGESTS[arch]:
         raise ValueError(f"SHA-256 mismatch: {archive}")

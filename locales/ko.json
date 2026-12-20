@@ -76,7 +76,6 @@
   "Folder": "폴더",
   "Favorites": "즐겨찾기",
   "Drive": "디스크",
-  "Add your first SSH server.": "첫 SSH 서버를 추가하세요.",
   "Add…": "추가…",
   "Edit…": "편집…",
   "Delete": "삭제",
@@ -136,5 +135,9 @@
   "Signed in to Nous Portal": "Nous Portal 로그인 완료",
   "Could not load agents": "에이전트를 불러올 수 없습니다",
   "Continue in your browser…": "브라우저에서 계속하세요…",
-  "Open files": "파일 열기"
+  "Open files": "파일 열기",
+  "Add your first server.": "첫 서버를 추가하세요.",
+  "Protocol": "프로토콜",
+  "Permanently delete this file?": "이 파일을 영구 삭제하시겠습니까?",
+  "Deleting…": "삭제 중…"
 }

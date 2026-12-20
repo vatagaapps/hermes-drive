@@ -73,6 +73,8 @@ class Profiles:
     def put(self, key, data):
         key = key or uuid4().hex
         profile = {k:data.get(k, "") for k in ("name","host","port","user","root","target","mode","key","pin")}
+        if data.get("cloud"):
+            profile["cloud"] = True
         profile["favorite"] = self.servers.get(key, {}).get("favorite", False)
         self.servers[key] = profile
         if not self.default:
@@ -88,7 +90,7 @@ class Profiles:
 
     def startup(self):
         return [k for k, p in self.servers.items()
-                if (self.auto and k == self.default) or (self.favorites and p["favorite"])]
+                if not p.get("cloud") and ((self.auto and k == self.default) or (self.favorites and p["favorite"]))]
 
 
 def key_locked(path):

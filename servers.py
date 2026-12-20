@@ -37,8 +37,6 @@ class Servers:
         top.addWidget(brand())
         top.addWidget(QLabel(tr("<h3>Hermes Servers</h3>")))
         top.addStretch()
-        if sys.platform == "darwin":
-            top.addWidget(btn("Hermes Cloud…", self.portal_login))
         top.addWidget(btn(tr("Settings…"), self.preferences))
         box.addLayout(top)
         self.servers = QTreeWidget()
@@ -54,12 +52,12 @@ class Servers:
         self.servers.itemClicked.connect(self.favorite_changed)
         self.servers.itemDoubleClicked.connect(lambda item, col: self.visit() if col != 2 else None)
         box.addWidget(self.servers, 1)
-        self.empty = QLabel(tr("Add your first SSH server."))
+        self.empty = QLabel(tr("Add your first server."))
         self.empty.setAlignment(Qt.AlignCenter)
         box.addWidget(self.empty, 1)
         bar = QHBoxLayout()
         box.addLayout(bar)
-        bar.addWidget(btn(tr("Add…"), self.edit_new))
+        bar.addWidget(btn(tr("Add…"), self.choose_protocol))
         self.edit_btn = btn(tr("Edit…"), self.edit)
         self.delete_btn = btn(tr("Delete"), self.remove)
         self.default_btn = btn(tr("Default"), self.set_default)
@@ -84,8 +82,6 @@ class Servers:
         prefs.setMenuRole(QAction.PreferencesRole)
         prefs.setShortcut(QKeySequence("Ctrl+,"))
         menu.addAction(tr("Mount favorites"), self.mount_favorites)
-        if sys.platform == "darwin":
-            menu.addAction("Hermes Dashboard…", self.portal_login)
         quit_action = menu.addAction(tr("Quit Hermes Drive"), self.quit_app)
         quit_action.setMenuRole(QAction.QuitRole)
         quit_action.setShortcut(QKeySequence.Quit)
@@ -104,11 +100,12 @@ class Servers:
         self.delete_btn.setEnabled(bool(key and not mounted))
         self.default_btn.setEnabled(bool(key and key != self.store.default))
         self.browse_btn.setEnabled(bool(key))
-        self.volume_btn.setEnabled(bool(key))
+        cloud = self.store.servers.get(key, {}).get("cloud")
+        self.volume_btn.setEnabled(bool(key and not cloud))
         self.volume_btn.setText(tr("Unmount") if mounted else tr("Mount"))
         if self.pages.currentIndex() == 2 and key and not self.future:
             p = self.store.servers[key]
-            self.status.setText(self.errors.get(key) or p["user"] + "@" + p["host"] + "  →  " + p["target"])
+            self.status.setText(self.errors.get(key) or (p["name"] if cloud else p["user"] + "@" + p["host"] + "  →  " + p["target"]))
 
     def reload_servers(self, key=None):
         key = key or self.selected() or self.store.default
@@ -118,13 +115,13 @@ class Servers:
             name = p["name"] or p["host"]
             if uid == self.store.default:
                 name += "  ·  " + tr("Default")
-            state = tr("Unmounted")
+            state = "Hermes Cloud" if p.get("cloud") else tr("Unmounted")
             if uid in self.mounts:
                 state = tr("Mounted") if self.mounts[uid]["ready"] else tr("Connecting…")
             elif uid in self.errors:
                 state = tr("Error")
             item = QTreeWidgetItem([name, p["root"], "", state])
-            item.setToolTip(0, p["user"] + "@" + p["host"])
+            item.setToolTip(0, p["name"] if p.get("cloud") else p["user"] + "@" + p["host"])
             item.setToolTip(3, self.errors.get(uid, p["target"]))
             item.setData(0, Qt.UserRole, uid)
             item.setText(2, "★" if p["favorite"] else "☆")
@@ -189,28 +186,33 @@ class Servers:
                 if dialog.exec() == QDialog.Accepted:
                     origin = portal_auth.agent_origin(host.text().strip())
                     if origin:
-                        self.open_cloud(origin)
+                        self.open_cloud(origin, choices.currentText() or origin.split("//")[1].split(".")[0])
 
             self.job(title, lambda: portal_auth.list_agents(token), display_agents,
                      lambda exc: self.status.setText(title + " · " + tr("Could not load agents")))
 
         self.job(tr("Continue in your browser…"), portal_auth.sign_in, authorized, failed)
 
-    def open_cloud(self, origin):
+    def open_cloud(self, origin, name, key=None):
         if self.future or self.pages.currentIndex() != 2:
             return
         from cloud import Cloud
         try:
-            session = Cloud(origin)
-        except OSError as exc:
+            session = Cloud(origin, restore=bool(key))
+        except (OSError, ValueError) as exc:
             QMessageBox.warning(self, "Hermes Cloud", str(exc))
             return
 
         def connected(rows):
-            self.current = None
+            existing = key or next((uid for uid, profile in self.store.servers.items()
+                                    if profile.get("cloud") and profile["host"] == origin), None)
+            profile = dict(name=name, host=origin, root=session.root, cloud=True)
+            self.current = self.store.put(existing, profile)
+            self.saved = self.store.servers[self.current]
             self.show_window()
             self.drive = session
-            self.saved = dict(host=session.agent, root=session.root, cloud=True)
+            if session.storage_error:
+                QMessageBox.warning(self, "Hermes Cloud", str(session.storage_error))
             self.pages.setCurrentIndex(1)
             self.sync_disk()
             self.display([], rows)
@@ -219,7 +221,7 @@ class Servers:
             self.show_window()
             QMessageBox.warning(self, "Hermes Cloud", str(exc))
 
-        self.job(tr("Continue in your browser…"), session.connect, connected, failed)
+        self.job(tr("Connecting…") if key else tr("Continue in your browser…"), session.connect, connected, failed)
 
     def show_servers(self):
         if self.future:
@@ -252,14 +254,42 @@ class Servers:
         key = self.selected()
         if key and key not in self.mounts and QMessageBox.question(self, tr("Delete server?"),
                 tr("Only the local profile will be deleted."), QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
+            profile = self.store.servers[key]
+            if profile.get("cloud"):
+                from mac_keychain import session
+                try:
+                    session(profile["host"], remove=True)
+                except OSError as exc:
+                    QMessageBox.warning(self, "Hermes Cloud", str(exc))
+                    return
             self.store.remove(key)
             self.show_servers()
+
+    def choose_protocol(self):
+        if sys.platform == "darwin":
+            protocol, ok = QInputDialog.getItem(self, tr("Add…"), tr("Protocol"),
+                                                ["Hermes Cloud", "SSH"], 0, False)
+            if not ok:
+                return
+            if protocol == "Hermes Cloud":
+                self.portal_login()
+                return
+        self.edit_new()
 
     def edit_new(self):
         self.prepare(None)
 
     def edit(self):
-        self.prepare(self.selected())
+        key = self.selected()
+        profile = self.store.servers[key]
+        if profile.get("cloud"):
+            name, ok = QInputDialog.getText(self, tr("Edit…"), tr("Name"), text=profile["name"])
+            if ok and name.strip():
+                profile["name"] = name.strip()
+                self.store.save()
+                self.reload_servers(key)
+            return
+        self.prepare(key)
 
     def prepare(self, key):
         self.current = key
@@ -285,6 +315,10 @@ class Servers:
     def visit(self):
         key = self.selected()
         if not key or self.future:
+            return
+        profile = self.store.servers[key]
+        if profile.get("cloud"):
+            self.open_cloud(profile["host"], profile["name"], key)
             return
         if key in self.mounts:
             self.current = key
@@ -357,7 +391,8 @@ class Servers:
     def enqueue(self, keys):
         if self.future or self.pending:
             return
-        self.pending = [k for k in keys if k in self.store.servers and k not in self.mounts]
+        self.pending = [k for k in keys if k in self.store.servers and k not in self.mounts
+                        and not self.store.servers[k].get("cloud")]
         if not self.pending:
             self.status.setText(tr("No additional volumes to mount."))
         self.next_volume()
@@ -435,6 +470,10 @@ class Servers:
         self.process = info["process"] if info else None
         self.target = info["target"] if info else ""
         cloud = bool(self.drive and self.saved.get("cloud"))
+        if hasattr(self, "delete_file_btn"):
+            self.finder_title.setVisible(not cloud)
+            self.connection.setVisible(not cloud)
+            self.delete_file_btn.setVisible(cloud)
         for widget in (self.mount_btn, self.open_btn, self.disk_state):
             widget.setVisible(not cloud)
         self.mount_btn.setText(tr("Unmount") if info else tr("Mount"))

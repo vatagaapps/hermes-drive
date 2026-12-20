@@ -76,7 +76,6 @@
   "Folder": "Папка",
   "Favorites": "Избранное",
   "Drive": "Диск",
-  "Add your first SSH server.": "Добавьте первый сервер для подключения по SSH.",
   "Add…": "Добавить…",
   "Edit…": "Изменить…",
   "Delete": "Удалить",
@@ -136,5 +135,9 @@
   "Signed in to Nous Portal": "Вход в Nous Portal выполнен",
   "Could not load agents": "Не удалось загрузить список агентов",
   "Continue in your browser…": "Продолжите в браузере…",
-  "Open files": "Открыть файлы"
+  "Open files": "Открыть файлы",
+  "Add your first server.": "Добавьте первый сервер.",
+  "Protocol": "Протокол",
+  "Permanently delete this file?": "Удалить этот файл без возможности восстановления?",
+  "Deleting…": "Удаление…"
 }

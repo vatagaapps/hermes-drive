@@ -3,6 +3,7 @@ from datetime import datetime
 import json
 import posixpath
 import secrets
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, build_opener
 
@@ -13,18 +14,57 @@ LIMIT = 16 * 1024 * 1024
 
 
 class Cloud:
-    def __init__(self, origin):
+    def __init__(self, origin, *, restore=False):
         if not origin or origin != agent_origin(origin):
             raise ValueError(tr("Operation failed"))
+        self.restore = restore
+        self.credentials = {}
+        self.storage_error = None
         self.agent = origin
         self.opener = build_opener(NoRedirect)
         self.token = None
 
     def close(self):
+        self.credentials = {}
         self.token = None
 
+    def store_session(self, value=None):
+        from mac_keychain import session
+        return session(self.agent, value)
+
+    def remember(self, result):
+        self.token = result["access_token"]
+        self.credentials = {k: result[k] for k in ("access_token", "refresh_token", "provider") if result.get(k)}
+        try:
+            self.store_session(self.credentials)
+        except OSError as exc:
+            self.storage_error = exc
+
+    def renew(self):
+        refresh = self.credentials.get("refresh_token")
+        if refresh:
+            fields = dict(refresh_token=refresh, provider=self.credentials.get("provider", ""))
+            req = Request(self.agent + "auth/native/refresh", json.dumps(fields).encode(),
+                          {"Content-Type": "application/json"})
+            try:
+                with self.opener.open(req, timeout=20) as response:
+                    result = json.load(response)
+                if not result.get("refresh_token"):
+                    result["refresh_token"] = refresh
+                self.remember(result)
+                return True
+            except HTTPError as exc:
+                if exc.code != 401:
+                    raise
+        self.remember(sign_in(self.agent, session=True))
+        return False
+
     def connect(self):
-        self.token = sign_in(self.agent)
+        if self.restore:
+            self.credentials = self.store_session() or {}
+            self.token = self.credentials.get("access_token")
+        if not self.token:
+            self.renew()
         try:
             reply = self.request()
             self.root = reply["path"]
@@ -33,13 +73,23 @@ class Cloud:
             self.close()
             raise
 
-    def request(self, path=None, upload=None, download=False):
+    def delete(self, parts):
+        if not parts:
+            raise ValueError(tr("Operation failed"))
+        reply = self.request(self.remote(parts), delete=True)
+        if reply.get("ok") is not True:
+            raise RuntimeError(tr("Operation failed"))
+
+    def request(self, path=None, upload=None, download=False, delete=False):
         if not self.token:
             raise RuntimeError(tr("Connection canceled"))
         url = self.agent + "api/files"
-        headers = {"Authorization": "Bearer " + self.token}
+        headers = {}
         body = None
-        if upload is not None:
+        if delete:
+            headers["Content-Type"] = "application/json"
+            body = json.dumps(dict(path=path, recursive=False)).encode()
+        elif upload is not None:
             url += "/upload-stream"
             boundary = secrets.token_hex(24)
             headers["Content-Type"] = "multipart/form-data; boundary=" + boundary
@@ -51,7 +101,22 @@ class Cloud:
             body = "".join(fields).encode() + upload + f"\r\n--{boundary}--\r\n".encode()
         elif path is not None:
             url += ("/download?" if download else "?") + urlencode({"path": path})
-        with self.opener.open(Request(url, body, headers), timeout=60) as response:
+
+        def send():
+            headers["Authorization"] = "Bearer " + self.token
+            return self.opener.open(Request(url, body, headers, method="DELETE" if delete else None), timeout=60)
+
+        try:
+            response = send()
+        except HTTPError as exc:
+            if exc.code != 401:
+                raise
+            refreshed = self.renew()
+            # Never repeat a write across an interactive change of account.
+            if not refreshed and (delete or upload is not None):
+                raise RuntimeError(tr("Operation failed")) from exc
+            response = send()
+        with response:
             if download:
                 if response.headers.get_content_disposition() != "attachment":
                     raise RuntimeError(tr("Operation failed"))

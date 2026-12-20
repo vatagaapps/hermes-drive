@@ -76,7 +76,6 @@
   "Folder": "文件夹",
   "Favorites": "收藏",
   "Drive": "磁盘",
-  "Add your first SSH server.": "请添加第一台 SSH 服务器。",
   "Add…": "添加…",
   "Edit…": "编辑…",
   "Delete": "删除",
@@ -136,5 +135,9 @@
   "Signed in to Nous Portal": "已登录 Nous Portal",
   "Could not load agents": "无法加载智能体",
   "Continue in your browser…": "请在浏览器中继续…",
-  "Open files": "打开文件"
+  "Open files": "打开文件",
+  "Add your first server.": "添加第一台服务器。",
+  "Protocol": "协议",
+  "Permanently delete this file?": "永久删除此文件？",
+  "Deleting…": "正在删除…"
 }

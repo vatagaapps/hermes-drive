@@ -1,4 +1,4 @@
-"""Nous Portal OAuth for public desktop clients. Never persist access or refresh tokens."""
+"""Nous Portal OAuth for public desktop clients. Portal management tokens are kept in memory only."""
 import base64
 import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -57,7 +57,7 @@ class Listener(HTTPServer):
         return sock, addr
 
 
-def sign_in(origin=None):
+def sign_in(origin=None, *, session=False):
     if origin is not None and (not origin or agent_origin(origin) != origin):
         raise ValueError(tr("Operation failed"))
     with Listener(("127.0.0.1", 0), Callback) as server:
@@ -95,10 +95,11 @@ def sign_in(origin=None):
         fields.update(common, grant_type="authorization_code")
         response = post("/api/oauth/token", fields, form=True)
     with response:
-        token = json.load(response)["access_token"]
+        result = json.load(response)
+        token = result["access_token"]
     if not token:
         raise RuntimeError(tr("Connection canceled"))
-    return token
+    return result if origin and session else token
 
 
 def list_agents(token):

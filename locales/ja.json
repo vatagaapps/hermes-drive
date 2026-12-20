@@ -76,7 +76,6 @@
   "Folder": "フォルダ",
   "Favorites": "お気に入り",
   "Drive": "ディスク",
-  "Add your first SSH server.": "最初のSSHサーバを追加してください。",
   "Add…": "追加…",
   "Edit…": "編集…",
   "Delete": "削除",
@@ -136,5 +135,9 @@
   "Signed in to Nous Portal": "Nous Portal にログインしました",
   "Could not load agents": "エージェントを読み込めませんでした",
   "Continue in your browser…": "ブラウザで続行してください…",
-  "Open files": "ファイルを開く"
+  "Open files": "ファイルを開く",
+  "Add your first server.": "最初のサーバーを追加してください。",
+  "Protocol": "プロトコル",
+  "Permanently delete this file?": "このファイルを完全に削除しますか？",
+  "Deleting…": "削除中…"
 }

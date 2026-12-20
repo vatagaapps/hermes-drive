@@ -18,7 +18,12 @@ def reply(data, file=False):
 
 
 class TestCloud(unittest.TestCase):
-    @patch("cloud.sign_in", return_value="test")
+    def setUp(self):
+        store = patch.object(Cloud, "store_session", return_value=None)
+        self.store = store.start()
+        self.addCleanup(store.stop)
+
+    @patch("cloud.sign_in", return_value={"access_token":"test"})
     def test_session(self, auth):
         c = Cloud(ORIGIN)
         c.opener = Mock()
@@ -26,7 +31,7 @@ class TestCloud(unittest.TestCase):
             reply(b'{"path":"/workspace","entries":[{"name":"demo","is_directory":true},{"name":"../escape"}]}'),
             reply(b'{"entries":[]}'), reply(b"abc", True), reply(b"abc", True), reply(b'{}')]
         self.assertEqual([row["Name"] for row in c.connect()], ["demo"])
-        auth.assert_called_once_with(ORIGIN)
+        auth.assert_called_once_with(ORIGIN, session=True)
         with self.assertRaises(ValueError):
             c.listing([".."])
         self.assertEqual(c.listing(["demo"]), [])
@@ -47,7 +52,7 @@ class TestCloud(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             c.listing([])
 
-    @patch("cloud.sign_in", return_value="test")
+    @patch("cloud.sign_in", return_value={"access_token":"test"})
     def test_denied(self, auth):
         c = Cloud(ORIGIN)
         c.opener = Mock()
@@ -55,3 +60,26 @@ class TestCloud(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "403"):
             c.connect()
         self.assertIsNone(c.token)
+
+    @patch("cloud.sign_in")
+    def test_restore_refresh_delete(self, auth):
+        import json
+        from urllib.error import HTTPError
+        self.store.return_value = {"access_token":"old","refresh_token":"reissue"}
+        c = Cloud(ORIGIN, restore=True)
+        c.opener = Mock()
+        c.opener.open.side_effect = [
+            HTTPError(ORIGIN, 401, "Expired", {}, None),
+            reply(b'{"access_token":"new","refresh_token":"next"}'),
+            reply(b'{"path":"/workspace","entries":[]}'),
+            reply(b'{"ok":true}')]
+        self.assertEqual(c.connect(), [])
+        self.store.assert_called_with({"access_token":"new","refresh_token":"next"})
+        auth.assert_not_called()
+        with self.assertRaises(ValueError):
+            c.delete([])
+        c.delete(["folder", "test"])
+        req = c.opener.open.call_args.args[0]
+        self.assertEqual(req.get_method(), "DELETE")
+        self.assertEqual(req.get_header("Authorization"), "Bearer new")
+        self.assertEqual(json.loads(req.data), dict(path="/workspace/folder/test", recursive=False))

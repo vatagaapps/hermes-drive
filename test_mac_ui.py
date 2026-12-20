@@ -71,3 +71,47 @@ class MacUi(unittest.TestCase):
                 w.tray.hide()
                 w.close()
                 app.setQuitOnLastWindowClosed(old)
+
+
+@unittest.skipUnless(sys.platform == "darwin", "macOS")
+class CloudWindow(unittest.TestCase):
+    def test_add_reopen_and_delete(self):
+        from tempfile import TemporaryDirectory
+        from main import QApplication, Window
+        from PySide6.QtWidgets import QMessageBox, QInputDialog
+        from profiles import Profiles
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp, patch("main.PROFILE", Path(tmp)/"profile"), patch.object(Window, "setup_tray"), patch("cloud.Cloud") as cls:
+            w = Window()
+            w.show()
+            app.processEvents()
+            with patch.object(QInputDialog, "getItem", return_value=("Hermes Cloud", True)), patch.object(w, "portal_login") as login:
+                w.choose_protocol()
+                login.assert_called_once()
+            drive = cls.return_value
+            drive.root = "/workspace"
+            drive.storage_error = None
+            drive.connect.return_value = [dict(Name="file", IsDir=False, Size=1, ModTime="")]
+            drive.remote.return_value = "/workspace/file"
+            w.job = lambda title, work, done, *args: done(work())
+            origin = "https://demo.agents.nousresearch.com/"
+            w.open_cloud(origin, "Demo Server")
+            self.assertEqual(w.home.text(), "Demo Server")
+            self.assertTrue(w.connection.isHidden())
+            self.assertNotIn("https", w.location.text())
+            w.show_servers()
+            w.store = Profiles(Path(tmp)/"profile")
+            w.reload_servers()
+            self.assertFalse(w.volume_btn.isEnabled())
+            w.visit()
+            cls.assert_called_with(origin, restore=True)
+            self.assertEqual(len(w.store.servers), 1)
+            w.tree.setCurrentItem(w.tree.topLevelItem(0))
+            self.assertTrue(w.delete_file_btn.isEnabled())
+            with patch.object(QMessageBox, "exec", lambda box: box.button(QMessageBox.Cancel).click()):
+                w.delete_file()
+                drive.delete.assert_not_called()
+            with patch.object(QMessageBox, "exec", lambda box: next(b for b in box.buttons() if box.buttonRole(b) == QMessageBox.DestructiveRole).click()):
+                w.delete_file()
+                drive.delete.assert_called_once_with(["file"])
+            w.close()

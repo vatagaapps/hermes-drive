@@ -76,7 +76,6 @@
   "Folder": "Pasta",
   "Favorites": "Favoritos",
   "Drive": "Disco",
-  "Add your first SSH server.": "Adicione seu primeiro servidor SSH.",
   "Add…": "Adicionar…",
   "Edit…": "Editar…",
   "Delete": "Excluir",
@@ -136,5 +135,9 @@
   "Signed in to Nous Portal": "Conectado ao Nous Portal",
   "Could not load agents": "Não foi possível carregar os agentes",
   "Continue in your browser…": "Continue no navegador…",
-  "Open files": "Abrir arquivos"
+  "Open files": "Abrir arquivos",
+  "Add your first server.": "Adicione seu primeiro servidor.",
+  "Protocol": "Protocolo",
+  "Permanently delete this file?": "Excluir este arquivo permanentemente?",
+  "Deleting…": "Excluindo…"
 }

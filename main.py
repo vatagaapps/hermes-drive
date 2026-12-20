@@ -144,7 +144,7 @@ class Window(Servers, QWidget):
         if self.pages.currentIndex() == 1:
             self.status.setText(tr("Items in folder: {}").format(self.tree.topLevelItemCount()))
             if MAC:
-                self.home.setToolTip(tr("Root folder · ") + self.saved["host"])
+                self.home.setToolTip(tr("Root folder · ") + self.server_title())
         elif self.pages.currentIndex() == 0:
             self.status.setText(tr("The profile will be saved on successful sign-in."))
         else:
@@ -397,12 +397,15 @@ class Window(Servers, QWidget):
 
     def update_download(self):
         selected = self.tree.selectedItems()
-        self.download_btn.setEnabled(bool(selected and not selected[0].data(0, Qt.UserRole)))
+        file_selected = bool(selected and not selected[0].data(0, Qt.UserRole))
+        self.download_btn.setEnabled(file_selected)
+        if MAC:
+            self.delete_file_btn.setEnabled(bool(file_selected and self.saved.get("cloud")))
 
     def set_connected(self, connected):
         self.connection.setText(tr("●  SSH connected") if connected else tr("●  Not connected"))
         if connected and self.saved.get("cloud"):
-            self.connection.setText("●  Hermes Cloud")
+            self.connection.clear()
         self.connection.setObjectName("online" if connected else "offline")
         self.connection.style().polish(self.connection)
 
@@ -488,16 +491,21 @@ class Window(Servers, QWidget):
         self.job(tr("Loading folder…"), lambda: self.drive.listing(parts),
                  lambda rows: self.display(parts, rows))
 
+    def server_title(self):
+        return self.saved["name"] if self.saved.get("cloud") else self.saved["host"]
+
     def display(self, parts, rows):
         self.parts = parts
         self.set_connected(True)
         if MAC:
-            host = self.saved["host"]
+            host = self.server_title()
             self.home.setText(self.home.fontMetrics().elidedText(host, Qt.ElideMiddle, 115))
             self.home.setToolTip(tr("Root folder · ") + host)
         self.up.setEnabled(bool(parts))
         root = self.saved["root"].rstrip("/")
-        path = self.saved["host"] + "   ·   " + ("/".join([root, *parts]) or "/")
+        path = "/".join([root, *parts]) or "/"
+        if not self.saved.get("cloud"):
+            path = self.saved["host"] + "   ·   " + path
         self.location.setToolTip(path)
         self.location.setText(self.location.fontMetrics().elidedText(path, Qt.ElideMiddle, max(260, self.width()-320)))
         self.tree.clear()
@@ -517,6 +525,26 @@ class Window(Servers, QWidget):
             self.refresh(self.parts + [item.text(0)])
         else:
             self.download()
+
+    def delete_file(self):
+        item = self.tree.currentItem()
+        if (self.future or not self.drive or not self.saved.get("cloud") or not item
+                or not item.isSelected() or item.data(0, Qt.UserRole)):
+            return
+        drive = self.drive
+        parts = self.parts + [item.text(0)]
+        prompt = QMessageBox(self)
+        prompt.setWindowTitle(tr("Delete"))
+        prompt.setIcon(QMessageBox.Warning)
+        prompt.setTextFormat(Qt.PlainText)
+        prompt.setText(tr("Permanently delete this file?"))
+        prompt.setInformativeText(self.server_title() + "\n" + drive.remote(parts))
+        prompt.setStandardButtons(QMessageBox.Cancel)
+        remove = prompt.addButton(tr("Delete"), QMessageBox.DestructiveRole)
+        prompt.setDefaultButton(QMessageBox.Cancel)
+        prompt.exec()
+        if prompt.clickedButton() == remove and self.drive is drive and not self.future:
+            self.job(tr("Deleting…"), lambda: drive.delete(parts), lambda _: self.refresh())
 
     def download(self):
         item = self.tree.currentItem()

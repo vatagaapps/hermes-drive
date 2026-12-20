@@ -76,7 +76,6 @@
   "Folder": "Dossier",
   "Favorites": "Favoris",
   "Drive": "Disque",
-  "Add your first SSH server.": "Ajoutez votre premier serveur SSH.",
   "Add…": "Ajouter…",
   "Edit…": "Modifier…",
   "Delete": "Supprimer",
@@ -136,5 +135,9 @@
   "Signed in to Nous Portal": "Connexion réussie à Nous Portal",
   "Could not load agents": "Impossible de charger les agents",
   "Continue in your browser…": "Continuez dans votre navigateur…",
-  "Open files": "Ouvrir les fichiers"
+  "Open files": "Ouvrir les fichiers",
+  "Add your first server.": "Ajoutez votre premier serveur.",
+  "Protocol": "Protocole",
+  "Permanently delete this file?": "Supprimer définitivement ce fichier ?",
+  "Deleting…": "Suppression…"
 }

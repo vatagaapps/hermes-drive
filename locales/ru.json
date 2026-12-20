@@ -148,5 +148,8 @@
   "New folder…": "Новая папка…",
   "Creating folder…": "Создание папки…",
   "Permanently delete the selected folders and all their contents?": "Безвозвратно удалить выбранные папки и всё их содержимое?",
-  "Failed items: {} / {}": "Не удалось обработать: {} из {}"
+  "Failed items: {} / {}": "Не удалось обработать: {} из {}",
+  "Back": "Назад",
+  "Forward": "Вперёд",
+  "Search this folder": "Поиск в папке"
 }

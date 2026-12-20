@@ -148,5 +148,8 @@
   "New folder…": "Nueva carpeta…",
   "Creating folder…": "Creando carpeta…",
   "Permanently delete the selected folders and all their contents?": "¿Eliminar permanentemente las carpetas seleccionadas y todo su contenido?",
-  "Failed items: {} / {}": "Errores: {} de {}"
+  "Failed items: {} / {}": "Errores: {} de {}",
+  "Back": "Atrás",
+  "Forward": "Adelante",
+  "Search this folder": "Buscar en esta carpeta"
 }

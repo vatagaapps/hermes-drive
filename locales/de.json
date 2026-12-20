@@ -148,5 +148,8 @@
   "New folder…": "Neuer Ordner…",
   "Creating folder…": "Ordner wird erstellt…",
   "Permanently delete the selected folders and all their contents?": "Ausgewählte Ordner mit allen Inhalten endgültig löschen?",
-  "Failed items: {} / {}": "Fehlgeschlagen: {} von {}"
+  "Failed items: {} / {}": "Fehlgeschlagen: {} von {}",
+  "Back": "Zurück",
+  "Forward": "Vorwärts",
+  "Search this folder": "In diesem Ordner suchen"
 }

@@ -227,3 +227,44 @@ class CloudWindow(unittest.TestCase):
                 w.drive.remove_folder.assert_called_once_with(["parent", "New"])
                 w.drive.delete.assert_not_called()
             w.close()
+
+    def test_finder_navigation_and_search(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock
+        from main import QApplication, Window
+        from mac_ui import SymbolButton
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp, patch("main.PROFILE", Path(tmp)/"profile"), patch.object(Window, "setup_tray"):
+            w = Window()
+            w.saved = dict(name="Example", root="/", cloud=True)
+            w.drive = Mock()
+            rows = [dict(Name=n, IsDir=False, Size=2, ModTime="") for n in ("a.txt","b.pdf")]
+            w.drive.listing.return_value = rows
+            w.job = lambda title, work, done, *args: done(work())
+            w.pages.setCurrentIndex(1)
+            w.sync_disk()
+            w.show()
+            w.display([], rows)
+            w.display(["Downloads"], rows)
+            w.refresh()
+            app.processEvents()
+            for button in w.findChildren(SymbolButton):
+                self.assertTrue(button.svg.isValid())
+                self.assertTrue(button.accessibleName())
+            w.previous_folder.trigger()
+            self.assertEqual(w.parts, [])
+            self.assertFalse(w.previous_folder.isEnabled())
+            w.next_folder.trigger()
+            self.assertEqual(w.folder_title.text(), "Downloads")
+            w.search_action.trigger()
+            w.search.setText("PDF")
+            self.assertTrue(w.tree.topLevelItem(0).isHidden())
+            self.assertFalse(w.tree.topLevelItem(1).isHidden())
+            w.search_action.trigger()
+            self.assertFalse(w.tree.topLevelItem(0).isHidden())
+            w.previous_folder.trigger()
+            w.display(["other"], rows)
+            self.assertFalse(w.next_folder.isEnabled())
+            w.show_servers()
+            self.assertFalse(w.history)
+            w.close()

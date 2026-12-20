@@ -231,6 +231,10 @@ class Servers:
         if self.drive and self.saved.get("cloud"):
             self.drive.close()
         self.drive = None
+        if hasattr(self, "history"):
+            self.history.clear()
+            self.history_index = -1
+            self.search_action.setChecked(False)
         self.tree.clear()
         self.pages.setCurrentIndex(2)
         self.status.setText(tr("Select a server or add a new one."))

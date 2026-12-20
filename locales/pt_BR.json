@@ -148,5 +148,8 @@
   "New folder…": "Nova pasta…",
   "Creating folder…": "Criando pasta…",
   "Permanently delete the selected folders and all their contents?": "Excluir permanentemente as pastas selecionadas e todo o conteúdo delas?",
-  "Failed items: {} / {}": "Falhas: {} de {}"
+  "Failed items: {} / {}": "Falhas: {} de {}",
+  "Back": "Voltar",
+  "Forward": "Avançar",
+  "Search this folder": "Buscar nesta pasta"
 }

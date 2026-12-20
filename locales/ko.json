@@ -148,5 +148,8 @@
   "New folder…": "새 폴더…",
   "Creating folder…": "폴더 만드는 중…",
   "Permanently delete the selected folders and all their contents?": "선택한 폴더와 모든 내용을 영구 삭제하시겠습니까?",
-  "Failed items: {} / {}": "실패: {} / {}"
+  "Failed items: {} / {}": "실패: {} / {}",
+  "Back": "뒤로",
+  "Forward": "앞으로",
+  "Search this folder": "이 폴더에서 검색"
 }

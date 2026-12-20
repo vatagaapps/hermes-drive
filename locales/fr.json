@@ -148,5 +148,8 @@
   "New folder…": "Nouveau dossier…",
   "Creating folder…": "Création du dossier…",
   "Permanently delete the selected folders and all their contents?": "Supprimer définitivement les dossiers sélectionnés et tout leur contenu ?",
-  "Failed items: {} / {}": "Échecs : {} sur {}"
+  "Failed items: {} / {}": "Échecs : {} sur {}",
+  "Back": "Retour",
+  "Forward": "Suivant",
+  "Search this folder": "Rechercher dans ce dossier"
 }

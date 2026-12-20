@@ -527,14 +527,42 @@ class Window(Servers, QWidget):
         self.job(tr("Loading folder…"), lambda: self.drive.listing(parts),
                  lambda rows: self.display(parts, rows))
 
+    def go_history(self, step):
+        index = self.history_index + step
+        if self.future or not 0 <= index < len(self.history):
+            return
+        parts = self.history[index]
+        self.job(tr("Loading folder…"), lambda: self.drive.listing(parts),
+                 lambda rows: self.display(parts, rows, history_index=index))
+
+    def filter_folder(self, text):
+        query = text.casefold()
+        self.tree.clearSelection()
+        for index in range(self.tree.topLevelItemCount()):
+            item = self.tree.topLevelItem(index)
+            item.setHidden(query not in item.text(0).casefold())
+        count = sum(not self.tree.topLevelItem(i).isHidden() for i in range(self.tree.topLevelItemCount()))
+        self.status.setText(tr("Items in folder: {}").format(count))
+
     def server_title(self):
         return self.saved["name"] if self.saved.get("cloud") else self.saved["host"]
 
-    def display(self, parts, rows):
+    def display(self, parts, rows, history_index=None):
         self.parts = parts
         self.set_connected(True)
         if MAC:
             host = self.server_title()
+            if history_index is not None:
+                self.history_index = history_index
+            elif not self.history or self.history[self.history_index] != parts:
+                self.history[self.history_index + 1:] = [parts.copy()]
+                self.history_index += 1
+            self.previous_folder.setEnabled(self.history_index > 0)
+            self.next_folder.setEnabled(self.history_index + 1 < len(self.history))
+            self.search_action.setChecked(False)
+            title = parts[-1] if parts else host
+            self.folder_title.setText(title)
+            self.folder_title.setToolTip(title)
             self.home.setText(self.home.fontMetrics().elidedText(host, Qt.ElideMiddle, 115))
             self.home.setToolTip(tr("Root folder · ") + host)
         self.up.setEnabled(bool(parts))

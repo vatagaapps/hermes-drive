@@ -148,5 +148,8 @@
   "New folder…": "新規フォルダ…",
   "Creating folder…": "フォルダを作成中…",
   "Permanently delete the selected folders and all their contents?": "選択したフォルダとその中身をすべて完全に削除しますか？",
-  "Failed items: {} / {}": "失敗：{} / {}"
+  "Failed items: {} / {}": "失敗：{} / {}",
+  "Back": "戻る",
+  "Forward": "進む",
+  "Search this folder": "このフォルダを検索"
 }

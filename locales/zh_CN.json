@@ -148,5 +148,8 @@
   "New folder…": "新建文件夹…",
   "Creating folder…": "正在创建文件夹…",
   "Permanently delete the selected folders and all their contents?": "永久删除选中的文件夹及其中的所有内容？",
-  "Failed items: {} / {}": "失败：{} / {}"
+  "Failed items: {} / {}": "失败：{} / {}",
+  "Back": "后退",
+  "Forward": "前进",
+  "Search this folder": "搜索此文件夹"
 }

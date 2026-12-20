@@ -218,7 +218,7 @@ class Window(Servers, QWidget):
         self.indicator.setEnabled(False)
         self.menu.addSeparator()
         self.show_action = self.menu.addAction(tr("Open Hermes Drive"), self.show_window)
-        self.menu.addAction(tr("Hermes Servers"), lambda: (self.show_window(), self.show_servers()))
+        self.menu.addAction(tr("Hermes Agent Servers"), lambda: (self.show_window(), self.show_servers()))
         self.menu.addAction(tr("Settings…"), lambda: (self.show_window(), self.preferences()))
         self.menu.addAction(tr("Mount favorites"), self.mount_favorites)
         self.finder_action = self.menu.addAction(tr("Show in Finder") if MAC else tr("Open drive"), self.open_disk)

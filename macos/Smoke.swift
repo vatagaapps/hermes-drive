@@ -4,6 +4,7 @@ import AppKit
 func smokeTest(_ client:Client) {
     DispatchQueue.main.asyncAfter(deadline:.now()+2) {
         precondition(client.language == "ru" && client.rows.count == 1)
+        precondition(client.window.title == "Серверы Hermes Agent")
         client.state["current"] = "demo"
         client.layoutPage()
         client.display(["rows":[

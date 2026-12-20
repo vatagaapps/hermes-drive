@@ -113,7 +113,7 @@ Choose **+ → Nous Portal**, authorize Nous Portal in your default browser, cho
 
 The server must allow SSH access with SFTP enabled.
 
-1. In **Hermes Servers**, click **Add…** and enter a name, host, port, and username.
+1. In **Hermes Agent Servers**, click **Add…** and enter a name, host, port, and username.
 2. Choose **Private key file**, **SSH agent**, or **Password**. For a private key, select a file such as `~/.ssh/id_ed25519` without the `.pub` suffix. Enter its passphrase if prompted.
 3. Set **Remote folder** to the folder you want to access. A dot (`.`) selects your home folder on the server. Choose a separate empty local folder for each volume, or an available drive letter on Windows.
 4. Click **Connect**. Verify the server key fingerprint with the administrator before trusting it. Hermes Drive saves the profile after a successful connection. The profile stores the key path but excludes private key contents, passwords, and passphrases.

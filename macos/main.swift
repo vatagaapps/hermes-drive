@@ -244,7 +244,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
         menuItem(app,"Close Window","close","w")
         menuItem(app,"Quit Hermes Drive","quit","q")
         let files = submenu("Files")
-        for (title,id,key) in [("Hermes Servers","servers","1"),("Add…","add","n"),("Back","back","["),("Forward","forward","]"),("Refresh","refresh","r"),("Download","download","d"),("Upload…","upload","u"),("Search this folder","search","f"),("Delete","delete","\u{8}")] {
+        for (title,id,key) in [("Hermes Agent Servers","servers","1"),("Add…","add","n"),("Back","back","["),("Forward","forward","]"),("Refresh","refresh","r"),("Download","download","d"),("Upload…","upload","u"),("Search this folder","search","f"),("Delete","delete","\u{8}")] {
             menuItem(files,title,id,key)
         }
         menuItem(files,"New folder…","mkdir","n",shift:true)
@@ -255,7 +255,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
         NSApp.mainMenu = bar
         let menu = NSMenu()
         menuItem(menu,"Open Hermes Drive","show")
-        menuItem(menu,"Hermes Servers","servers")
+        menuItem(menu,"Hermes Agent Servers","servers")
         menuItem(menu,"Mount favorites","favorites")
         menuItem(menu,"Settings…","settings")
         menuItem(menu,"Quit Hermes Drive","quit")
@@ -309,7 +309,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
             toolbarIDs.append(key)
         }
         if browsing {
-            tool("servers","Hermes Servers","server.rack")
+            tool("servers","Hermes Agent Servers","server.rack")
             tool("back","Back","chevron.left")
             tool("forward","Forward","chevron.right")
             tool("up","Up","arrow.up")
@@ -415,7 +415,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
     }
     func showServers(_ selected:String = "") {
         history = []; position = -1; files = []; search.stringValue = ""
-        window.title = t("Hermes Servers")
+        window.title = t("Hermes Agent Servers")
         rows = servers
         layoutPage()
         table.reloadData()

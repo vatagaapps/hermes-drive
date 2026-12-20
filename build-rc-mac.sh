@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-rc=15
+rc=16
 output="dist/rc$rc"
 mkdir -p build "$output"
 stage=$(mktemp -d "$PWD/build/rc.XXXXXX")

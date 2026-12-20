@@ -12,8 +12,8 @@
         return true;
       }
       my.result.type = 'Warning';
-      my.result.title = 'Для подключения диска в Finder нужен FUSE-T';
-      my.result.message = 'FUSE-T не найден или установлен не полностью. Можно продолжить установку и работать с файлами по SFTP. Для подключения диска скачайте установщик с https://www.fuse-t.org/ и установите FUSE-T. Затем в Hermes Drive нажмите «Проверить снова».';
+      my.result.title = 'Finder mounting requires FUSE-T';
+      my.result.message = 'FUSE-T is missing or incomplete. You can still install Hermes Drive and transfer files over SFTP. To mount a drive in Finder, install FUSE-T from https://www.fuse-t.org/ and click Check again in Hermes Drive.';
       return false;
     }
   ]]></script>

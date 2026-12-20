@@ -1,36 +1,60 @@
 # Hermes Drive
 
-Hermes Drive подключает хранилище облачного компьютера Hermes Agent по SSH/SFTP. Можно работать с файлами в окне приложения или подключить удалённый каталог как диск в Finder.
+Desktop client for Hermes Agent storage. Mount remote drives, browse folders, and transfer files.
 
-## Установка из GitHub Releases
+Manage multiple servers from one window. Choose a default server, mark favorite volumes, and mount them automatically when you start the app. On macOS, your drives stay connected when you close the window.
 
-В разделе **Releases → Assets** выберите сборку для macOS Apple Silicon. Установщик `.pkg` проверяет наличие FUSE-T. Архив `.zip` содержит приложение для ручной установки. Файлы **Source code** содержат исходники.
+## Install on macOS
 
-### Обязательная проверка SHA-256 перед установкой
+Packaged builds target **Apple Silicon**. Windows, Linux, and Intel Mac builds are not yet available. The app bundles Python, Qt, and rclone. Install [FUSE-T](https://www.fuse-t.org/) separately for Finder mounting. You can browse and transfer files without it.
 
-1. Скачайте выбранную сборку и одноимённый файл с окончанием `.sha256` из **того же релиза**. Сохраните оба файла в «Загрузки» без переименования. Вторую сборку скачивать не нужно.
-2. Откройте Терминал. Для установщика версии `v0.2.0` выполните
+1. Open [GitHub Releases](https://github.com/vatagaapps/hermes-drive/releases). If no release is available, [run from source](#run-from-source).
+2. Under **Assets**, download the installer (`.pkg`) or app archive (`.zip`) and its matching `.sha256` file. Keep the original filenames.
+3. **Verify the checksum before opening the download.** For example, for the v0.3.0 installer, run the following in Terminal.
 
    ```sh
    cd ~/Downloads
-   shasum -a 256 -c Hermes-Drive-v0.2.0-macos-arm64.pkg.sha256
+   shasum -a 256 -c Hermes-Drive-v0.3.0-macos-arm64.pkg.sha256
    ```
 
-   Для архива замените `.pkg.sha256` на `.zip.sha256`. Для другой версии подставьте её номер.
-3. Продолжайте только при результате **OK** рядом с именем выбранного файла. При ошибке или отсутствии контрольной суммы не открывайте сборку. Проверьте версию и повторите загрузку из GitHub Releases.
-4. Откройте проверенный установщик или распакуйте архив и перенесите Hermes Drive.app в «Программы».
+   Substitute the version you downloaded. For the archive, use `.zip.sha256`. To verify both downloads together, save both files and `SHA256SUMS` in the same folder and run `shasum -a 256 -c SHA256SUMS`. Continue only if each file reports **OK**. If a checksum is missing or fails, download the files again from the same release.
+4. Run the verified installer, or unzip the archive and move **Hermes Drive.app** to Applications. The installer checks for FUSE-T. If you install FUSE-T later, click **Check again** in Hermes Drive.
 
-Для проверки обеих сборок скачайте их вместе с общим файлом `SHA256SUMS` и выполните `shasum -a 256 -c SHA256SUMS` в папке загрузки. Сверка подтверждает совпадение с файлами релиза. Она сама по себе не удостоверяет личность издателя.
+The checksums verify that the files match the release assets. They do not authenticate the publisher. Current builds lack a Developer ID signature and Apple notarization, so macOS may block them.
 
-Сборки пока без Developer ID и нотариального заверения Apple. macOS может заблокировать запуск. Готовых выпусков для Windows, Linux и Intel Mac пока нет.
+## Connect a server
 
-## Запуск из исходников
+The current connection option requires SSH access with SFTP enabled.
 
-В подготовленной рабочей папке на macOS откройте Hermes Drive.command или выполните `.venv/bin/python main.py`.
+1. In **Hermes Servers**, click **Add…** and enter a name, host, port, and username.
+2. Choose **Private key file**, **SSH agent**, or **Password**. For a private key, select a file such as `~/.ssh/id_ed25519` without the `.pub` suffix. Enter its passphrase if prompted.
+3. Set **Remote folder** to the folder you want to access. A dot (`.`) selects your home folder on the server. Choose a separate empty local folder for each volume, or an available drive letter on Windows.
+4. Click **Connect**. Verify the server key fingerprint with the administrator before trusting it. Hermes Drive saves the profile after a successful connection. The profile stores the key path but excludes private key contents, passwords, and passphrases.
+5. Double-click a folder to open it or a file to download it. Use **Upload…** to send a file to the current folder. Choose a different name if the destination already exists.
 
-Для новой установки нужны Python 3.9–3.12, OpenSSH с ssh-keyscan и rclone в PATH. Для монтирования установите FUSE-T на macOS, FUSE 3 на Linux или WinFsp на Windows. Проверенная конфигурация — macOS arm64, Python 3.9, rclone 1.70.3 и FUSE-T.
+## Mount and manage volumes
 
-На macOS и Linux выполните
+Click **Mount** to access a volume in Finder. The first local folder defaults to `~/Hermes Drive`. If the volume is missing from Finder’s sidebar, check **Finder → Settings → Sidebar → Connected servers**. Click **‹ Servers** to return to the list without unmounting the drive.
+
+- Select a server and click **Default** to select it at startup. Click the star in **Favorites** to toggle a favorite. Create separate profiles for multiple folders on one server.
+- In **Settings** (⌘,), enable mounting the default server, favorite volumes, or both. Each profile mounts once. Passwords and key passphrases are requested when needed. Cancel a prompt to skip that profile.
+- To start at login, move the app to Applications and enable **Open Hermes Drive when I log in to macOS**. This manages `~/Library/LaunchAgents/app.hermesdrive.desktop.plist`.
+- The red close button and ⌘W hide the window and Dock icon. Use **H → Open Hermes Drive** in the menu bar to return.
+- Close files and wait for writes to finish before choosing **Unmount**. Unmount a volume before editing or removing its profile. Unmount all volumes before quitting.
+
+Profiles and preferences are stored in `~/.hermes-drive/profile.json`. An older single-server profile becomes the default. The app does not monitor the rclone write queue. Unsaved changes may be lost if the connection drops.
+
+## Languages
+
+English is the default for new installations. Choose a language in **Settings**, save, then quit and reopen the app. Closing the window alone keeps the app running.
+
+The app supports English, Russian, French, German, Brazilian Portuguese, Spanish, Japanese, Simplified Chinese, and Korean. The macOS installer uses English. Native system dialogs may follow the operating system language.
+
+## Run from source
+
+Install Python 3.9–3.12, OpenSSH with `ssh-keyscan`, and rclone on your PATH. Mounting requires FUSE-T on macOS, FUSE 3 on Linux, or WinFsp on Windows. Development and mounting tests currently focus on macOS Apple Silicon.
+
+### macOS and Linux
 
 ```sh
 python3 -m venv .venv
@@ -38,7 +62,7 @@ python3 -m venv .venv
 .venv/bin/python main.py
 ```
 
-На Windows выполните в PowerShell
+### Windows PowerShell
 
 ```powershell
 py -3.12 -m venv .venv
@@ -46,73 +70,19 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe main.py
 ```
 
-## Первый запуск
+## Test and build
 
-1. В окне «Серверы Hermes» нажмите «Добавить…». Укажите название, адрес, порт и имя пользователя SSH.
-2. Выберите пароль, SSH-агент или «Закрытый ключ из файла». Кнопка «Выбрать…» открывает `~/.ssh`. Можно ввести путь вручную, например `~/.ssh/id_ed25519`. Выберите закрытый ключ без суффикса `.pub`. Если он защищён, приложение запросит кодовую фразу.
-3. Укажите папку сервера (`.` означает домашний каталог) и отдельную пустую локальную папку для каждого тома. В Windows укажите свободную букву диска.
-4. Нажмите «Подключиться» и сверьте отпечаток ключа сервера с администратором. После успешной проверки SFTP профиль появится в списке. Пароли, кодовые фразы и содержимое ключей в профиле не сохраняются.
-5. Двойной щелчок открывает папку или предлагает скачать файл. «Загрузить» отправляет один файл в текущий каталог.
-6. Нажмите «Монтировать» для доступа через Finder. Кнопка «‹ Серверы» возвращает к списку, оставляя том подключённым. Перед отключением закройте файлы и дождитесь окончания записи. Чтобы изменить или удалить профиль, сначала отключите его диск.
+Run `.venv/bin/python -m unittest` to test the app, including file transfers against a temporary local server on `127.0.0.1:23481`. Run `node installer/test.js` to check installer behavior. For the optional Finder and mounting tests, install FUSE-T and Xcode Command Line Tools, then run `TEST_MOUNT=1 TEST_FINDER=1 .venv/bin/python -m unittest`.
 
-## Серверы и настройки
-
-- Профили хранятся в `~/.hermes-drive/profile.json`. При обновлении прежний профиль автоматически становится первым сервером по умолчанию.
-- Выберите строку и нажмите «По умолчанию». Для избранных томов нажмите ☆ в столбце «Избранное». Для нескольких папок одного сервера заведите отдельные профили.
-- Откройте «Настройки…» через список серверов, меню H или ⌘, на Mac. Выберите русский или английский язык. Изменение языка применяется при следующем запуске.
-- Автозапуск при входе в macOS и монтирование при запуске приложения включаются отдельно. Перед настройкой автозапуска перенесите приложение в «Программы». Переключатель создаёт или удаляет пользовательский файл `~/Library/LaunchAgents/app.hermesdrive.desktop.plist`.
-- Можно одновременно монтировать сервер по умолчанию и избранные тома. Повторяющиеся профили подключаются один раз. В меню H доступна команда «Монтировать избранные». Для входа без запроса используйте SSH-агент с загруженным ключом или подходящий ключ без кодовой фразы. Для остальных профилей приложение запросит пароль или кодовую фразу при запуске. Отмена пропускает этот профиль.
-
-Приложение пока не отслеживает очередь записи rclone и не гарантирует восстановление несохранённых изменений после обрыва связи.
-
-## Проверка
-
-`.venv/bin/python -m unittest` запускает временный сервер на 127.0.0.1:23481 и проверяет передачу файлов. На macOS для проверки диска выполните `TEST_MOUNT=1 .venv/bin/python -m unittest`.
-
-## Критерии проверки на каждой платформе
-
-- Файл, созданный на облачном компьютере, можно открыть локально без предварительного копирования всего каталога.
-- После сохранения и закрытия файла локальным редактором изменения видны на облачном компьютере.
-- Создание, переименование и удаление файлов и папок учитывают права удалённого пользователя.
-- При обрыве связи приложение сообщает о несохранённых изменениях и не подтверждает неудачную запись.
-- После отключения локальная точка монтирования освобождается.
-
-## Позже
-
-Другие способы подключения, включая интеграцию с DigitalOcean через doctl или API, отложены. В первой версии мастер сразу открывает настройки SSH.
-
-## Приложение macOS
-
-Откройте Hermes Drive.app. В пакет входят Qt, Python и rclone. Для монтирования нужен установленный FUSE-T. Сборка для Apple Silicon подписана локально.
-
-После входа нажмите «Монтировать». Finder откроет подключённый том. По умолчанию используется папка ~/Hermes Drive. Если в боковой панели Finder нет тома, проверьте Finder → Настройки → Боковое меню → Подключённые серверы. При нестандартном пути Finder может показывать имя выбранной папки.
-
-Красная кнопка и ⌘W скрывают окно и значок в Dock. Подключённые диски и передача файлов продолжают работать. Чтобы вернуть окно и значок в Dock, выберите «Открыть Hermes Drive» в меню H. Нажмите значок H в строке меню, чтобы вернуться, открыть диск в Finder или отключить его. Для выхода отключите диск и выберите «Завершить Hermes Drive».
-
-Для сборки установите PyInstaller 6.16.0 в виртуальное окружение, положите исполняемый файл rclone в .venv/bin и выполните `./build-mac.sh`.
-
-При запуске и перед монтированием Hermes Drive проверяет библиотеку FUSE-T и вспомогательную программу go-nfsv4. Если они недоступны, нажмите «Сайт FUSE-T ↗», скачайте и запустите установщик macOS с [сайта разработчика](https://www.fuse-t.org/), затем нажмите «Проверить снова». Без FUSE-T можно работать с файлами в окне приложения.
-
-### Установка через пакет macOS
-
-Откройте Hermes Drive.pkg. До копирования приложения в «Программы» установщик проверяет наличие библиотеки FUSE-T и go-nfsv4. Если компонент отсутствует, можно продолжить с SFTP или сначала установить FUSE-T. Пакет не устанавливает сторонний компонент автоматически. Прямой запуск .app пропускает проверку установщика, но сохраняет проверки приложения.
-
-Пакет для локального тестирования не подписан сертификатом Developer ID Installer и не прошёл нотариальное заверение Apple. Для проверки логики установщика выполните `node installer/test.js`, для проверки приложения — `.venv/bin/python -m unittest test_fuse`.
-
-## Сборка релиза
-
-Для локальной сборки на Mac с Apple Silicon установите инструменты командной строки Xcode, Python 3.12 и Node.js. В корне проекта выполните
+To build on Apple Silicon, install Xcode Command Line Tools and Node.js, then run these commands from the project root with the virtual environment above.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt pyinstaller==6.16.0
-./release-mac.sh v0.2.0
+.venv/bin/python -m pip install pyinstaller==6.16.0
+./release-mac.sh v0.3.0
 ```
 
-Скрипт загружает rclone 1.70.3, сверяет SHA-256, запускает тесты и создаёт пакет, архив, отдельные файлы .sha256 и SHA256SUMS в `dist/`. Для отдельной проверки монтирования с установленным FUSE-T выполните `QT_QPA_PLATFORM=offscreen TEST_MOUNT=1 TEST_FINDER=1 .venv/bin/python -m unittest`.
+The script downloads rclone 1.70.3, checks its SHA-256 digest, runs the tests, and writes the installer, archive, individual checksums, and `SHA256SUMS` to `dist/`. Verify installation and mounting on a clean system before publishing.
 
-В GitHub Actions ручной запуск **macOS release** оставляет результаты в артефактах. Отправка тега формата `v1.2.3` создаёт черновик GitHub Release только после повторной проверки обеих сборок и всех трёх файлов контрольных сумм. Они хранятся вместе в **Assets** каждого релиза. Перед публикацией проверьте установку и подключение диска на чистой системе. Проверьте комплект лицензий и доступность соответствующих исходников включённых зависимостей.
+## License
 
-## Лицензия
-
-Код Hermes Drive доступен по [лицензии MIT](LICENSE). У сторонних компонентов [собственные лицензии](licenses/NOTICE.txt).
+Hermes Drive is available under the [MIT License](LICENSE). See [third-party notices](licenses/NOTICE.txt) for bundled components.

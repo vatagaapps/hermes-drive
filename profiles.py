@@ -1,4 +1,4 @@
-from language import tr
+from language import LANGUAGES, tr
 import json
 import os
 from pathlib import Path
@@ -36,7 +36,9 @@ class Profiles:
         data = json.loads(path.read_text()) if path.exists() else {}
         self.servers = data.get("servers", {})
         self.default = data.get("default")
-        self.language = data.get("language", "ru")
+        self.language = data.get("language", "en")
+        if self.language not in LANGUAGES:
+            self.language = "en"
         self.auto = data.get("auto", False)
         self.favorites = data.get("favorites", False)
         if "host" in data:
@@ -72,11 +74,11 @@ def key_locked(path):
     import base64
     key = Path(path).expanduser()
     if not key.is_file():
-        raise ValueError(tr("Выберите файл закрытого ключа"))
+        raise ValueError(tr("Select a private key file"))
     with key.open("rb") as f:
         lines = f.read(2048).splitlines()
     if not lines or b"PRIVATE KEY" not in lines[0]:
-        raise ValueError(tr("Выберите закрытый ключ, а не файл .pub"))
+        raise ValueError(tr("Select the private key instead of the .pub file"))
     if b"OPENSSH" in lines[0]:
         header = base64.b64decode(b"".join(lines[1:])[:40])
         return not header.startswith(b"openssh-key-v1\x00\x00\x00\x00\x04none")

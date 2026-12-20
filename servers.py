@@ -1,4 +1,4 @@
-from language import tr
+from language import LANGUAGES, tr
 import os
 from pathlib import Path
 import sys
@@ -35,15 +35,15 @@ class Servers:
         box.setContentsMargins(18, 16, 18, 4)
         top = QHBoxLayout()
         top.addWidget(brand())
-        top.addWidget(QLabel(tr("<h3>Серверы Hermes</h3>")))
+        top.addWidget(QLabel(tr("<h3>Hermes Servers</h3>")))
         top.addStretch()
-        top.addWidget(btn(tr("Настройки…"), self.preferences))
+        top.addWidget(btn(tr("Settings…"), self.preferences))
         box.addLayout(top)
         self.servers = QTreeWidget()
         self.servers.setRootIsDecorated(False)
         self.servers.setAlternatingRowColors(True)
         self.servers.setStyleSheet("QTreeWidget::item { min-height: 30px; }")
-        self.servers.setHeaderLabels([tr("Сервер"), tr("Папка"), tr("Избранное"), tr("Диск")])
+        self.servers.setHeaderLabels([tr("Server"), tr("Folder"), tr("Favorites"), tr("Drive")])
         self.servers.header().setStretchLastSection(False)
         self.servers.header().setSectionResizeMode(0, QHeaderView.Stretch)
         for i, width in enumerate((145, 96, 125), 1):
@@ -52,37 +52,37 @@ class Servers:
         self.servers.itemClicked.connect(self.favorite_changed)
         self.servers.itemDoubleClicked.connect(lambda item, col: self.visit() if col != 2 else None)
         box.addWidget(self.servers, 1)
-        self.empty = QLabel(tr("Добавьте первый сервер для подключения по SSH."))
+        self.empty = QLabel(tr("Add your first SSH server."))
         self.empty.setAlignment(Qt.AlignCenter)
         box.addWidget(self.empty, 1)
         bar = QHBoxLayout()
         box.addLayout(bar)
-        bar.addWidget(btn(tr("Добавить…"), self.edit_new))
-        self.edit_btn = btn(tr("Изменить…"), self.edit)
-        self.delete_btn = btn(tr("Удалить"), self.remove)
-        self.default_btn = btn(tr("По умолчанию"), self.set_default)
+        bar.addWidget(btn(tr("Add…"), self.edit_new))
+        self.edit_btn = btn(tr("Edit…"), self.edit)
+        self.delete_btn = btn(tr("Delete"), self.remove)
+        self.default_btn = btn(tr("Default"), self.set_default)
         for b in (self.edit_btn, self.delete_btn, self.default_btn):
             bar.addWidget(b)
         bar.addStretch()
-        self.browse_btn = btn(tr("Подключиться"), self.visit)
+        self.browse_btn = btn(tr("Connect"), self.visit)
         self.browse_btn.setDefault(True)
-        self.volume_btn = btn(tr("Монтировать"), self.volume)
+        self.volume_btn = btn(tr("Mount"), self.volume)
         bar.addWidget(self.volume_btn)
         bar.addWidget(self.browse_btn)
-        self.back = btn(tr("‹  Серверы"), self.show_servers)
+        self.back = btn(tr("‹  Servers"), self.show_servers)
         self.pages.widget(0).layout().insertWidget(0, self.back, 0, Qt.AlignLeft)
         if sys.platform != "darwin":
             self.pages.widget(0).layout().insertWidget(1, self.server_name)
         self.menu_bar = QMenuBar(self)
         layout.setMenuBar(self.menu_bar)
         menu = self.menu_bar.addMenu("Hermes Drive")
-        menu.addAction(tr("Серверы Hermes"), self.show_servers).setShortcut(QKeySequence("Ctrl+1"))
-        menu.addAction(tr("Закрыть окно"), self.close).setShortcut(QKeySequence.Close)
-        prefs = menu.addAction(tr("Настройки…"), self.preferences)
+        menu.addAction(tr("Hermes Servers"), self.show_servers).setShortcut(QKeySequence("Ctrl+1"))
+        menu.addAction(tr("Close Window"), self.close).setShortcut(QKeySequence.Close)
+        prefs = menu.addAction(tr("Settings…"), self.preferences)
         prefs.setMenuRole(QAction.PreferencesRole)
         prefs.setShortcut(QKeySequence("Ctrl+,"))
-        menu.addAction(tr("Монтировать избранные"), self.mount_favorites)
-        quit_action = menu.addAction(tr("Завершить Hermes Drive"), self.quit_app)
+        menu.addAction(tr("Mount favorites"), self.mount_favorites)
+        quit_action = menu.addAction(tr("Quit Hermes Drive"), self.quit_app)
         quit_action.setMenuRole(QAction.QuitRole)
         quit_action.setShortcut(QKeySequence.Quit)
         self.show_servers()
@@ -101,7 +101,7 @@ class Servers:
         self.default_btn.setEnabled(bool(key and key != self.store.default))
         self.browse_btn.setEnabled(bool(key))
         self.volume_btn.setEnabled(bool(key))
-        self.volume_btn.setText(tr("Отключить диск") if mounted else tr("Монтировать"))
+        self.volume_btn.setText(tr("Unmount") if mounted else tr("Mount"))
         if self.pages.currentIndex() == 2 and key and not self.future:
             p = self.store.servers[key]
             self.status.setText(self.errors.get(key) or p["user"] + "@" + p["host"] + "  →  " + p["target"])
@@ -113,12 +113,12 @@ class Servers:
         for uid, p in self.store.servers.items():
             name = p["name"] or p["host"]
             if uid == self.store.default:
-                name += "  ·  " + tr("По умолчанию")
-            state = tr("Отключён")
+                name += "  ·  " + tr("Default")
+            state = tr("Unmounted")
             if uid in self.mounts:
-                state = tr("Подключён") if self.mounts[uid]["ready"] else tr("Подключение…")
+                state = tr("Mounted") if self.mounts[uid]["ready"] else tr("Connecting…")
             elif uid in self.errors:
-                state = tr("Ошибка")
+                state = tr("Error")
             item = QTreeWidgetItem([name, p["root"], "", state])
             item.setToolTip(0, p["user"] + "@" + p["host"])
             item.setToolTip(3, self.errors.get(uid, p["target"]))
@@ -141,7 +141,7 @@ class Servers:
         self.drive = None
         self.tree.clear()
         self.pages.setCurrentIndex(2)
-        self.status.setText(tr("Выберите сервер или добавьте новый."))
+        self.status.setText(tr("Select a server or add a new one."))
         self.reload_servers(self.current or self.store.default)
         self.current = None
         self.sync_disk()
@@ -160,8 +160,8 @@ class Servers:
 
     def remove(self):
         key = self.selected()
-        if key and key not in self.mounts and QMessageBox.question(self, tr("Удалить сервер?"),
-                tr("Будет удалён только локальный профиль."), QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
+        if key and key not in self.mounts and QMessageBox.question(self, tr("Delete server?"),
+                tr("Only the local profile will be deleted."), QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
             self.store.remove(key)
             self.show_servers()
 
@@ -186,7 +186,7 @@ class Servers:
         self.mode.setCurrentIndex(p.get("mode", 1))
         self.password.clear()
         self.pages.setCurrentIndex(0)
-        self.status.setText(tr("Профиль сохранится после успешного входа."))
+        self.status.setText(tr("The profile will be saved on successful sign-in."))
         self.fields["host"].setFocus()
 
     def visit(self):
@@ -211,28 +211,29 @@ class Servers:
         if self.future:
             return
         dlg = QDialog(self)
-        dlg.setWindowTitle(tr("Настройки Hermes Drive"))
+        dlg.setWindowTitle(tr("Hermes Drive Settings"))
         form = QFormLayout(dlg)
         form.setVerticalSpacing(14)
         lang = QComboBox()
-        lang.addItems([tr("Русский"), "English"])
-        lang.setCurrentIndex(int(self.store.language == "en"))
-        form.addRow(tr("Язык после перезапуска"), lang)
-        manage = btn(tr("Управление серверами…"), lambda: (dlg.reject(), self.show_servers()))
-        form.addRow(tr("Серверы Hermes"), manage)
-        login = QCheckBox(tr("Открывать Hermes Drive при входе в macOS"))
+        for code, title in LANGUAGES.items():
+            lang.addItem(title, code)
+        lang.setCurrentIndex(lang.findData(self.store.language))
+        form.addRow(tr("Language after restart"), lang)
+        manage = btn(tr("Manage servers…"), lambda: (dlg.reject(), self.show_servers()))
+        form.addRow(tr("Hermes Servers"), manage)
+        login = QCheckBox(tr("Open Hermes Drive when I log in to macOS"))
         login.setChecked(AGENT.exists())
         if sys.platform == "darwin":
             form.addRow(login)
-        default = QCheckBox(tr("Монтировать сервер по умолчанию"))
-        favorites = QCheckBox(tr("Монтировать избранные тома"))
+        default = QCheckBox(tr("Mount the default server"))
+        favorites = QCheckBox(tr("Mount favorite volumes"))
         default.setChecked(self.store.auto)
         favorites.setChecked(self.store.favorites)
-        form.addRow(tr("При запуске"), default)
+        form.addRow(tr("On startup"), default)
         form.addRow("", favorites)
         buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
-        buttons.button(QDialogButtonBox.Save).setText(tr("Сохранить"))
-        buttons.button(QDialogButtonBox.Cancel).setText(tr("Отмена"))
+        buttons.button(QDialogButtonBox.Save).setText(tr("Save"))
+        buttons.button(QDialogButtonBox.Cancel).setText(tr("Cancel"))
         buttons.accepted.connect(dlg.accept)
         buttons.rejected.connect(dlg.reject)
         form.addRow(buttons)
@@ -240,7 +241,7 @@ class Servers:
             try:
                 if sys.platform == "darwin" and login.isChecked() != AGENT.exists():
                     login_item(login.isChecked())
-                self.store.language = ("ru","en")[lang.currentIndex()]
+                self.store.language = lang.currentData()
                 self.store.auto = default.isChecked()
                 self.store.favorites = favorites.isChecked()
                 self.store.save()
@@ -264,7 +265,7 @@ class Servers:
             return
         self.pending = [k for k in keys if k in self.store.servers and k not in self.mounts]
         if not self.pending:
-            self.status.setText(tr("Нет новых томов для подключения."))
+            self.status.setText(tr("No additional volumes to mount."))
         self.next_volume()
 
     def next_volume(self):
@@ -290,7 +291,7 @@ class Servers:
             return self.password.text()
         if p["mode"] == 2 or (p["mode"] == 1 and not key_locked(p["key"])):
             return ""
-        title = tr("Пароль") if p["mode"] == 0 else tr("Кодовая фраза ключа")
+        title = tr("Password") if p["mode"] == 0 else tr("Key passphrase")
         value, ok = QInputDialog.getText(self, title, p["user"] + "@" + p["host"], QLineEdit.Password)
         return value if ok else None
 
@@ -299,7 +300,7 @@ class Servers:
         for info in self.mounts.values():
             a, b = (Path(t).absolute() for t in (target, info["target"]))
             if a == b or a in b.parents or b in a.parents:
-                raise ValueError(tr("Выберите отдельную папку для каждого диска."))
+                raise ValueError(tr("Choose a separate folder for each drive."))
 
         def mount():
             session = drive or Drive(p, secret)
@@ -321,7 +322,7 @@ class Servers:
             self.reload_servers()
             self.next_volume()
 
-        self.job(tr("Монтирование…"), mount, started, lambda exc: self.mount_error(key, exc))
+        self.job(tr("Mounting…"), mount, started, lambda exc: self.mount_error(key, exc))
 
     def mount_error(self, key, exc):
         self.errors[key] = str(exc)
@@ -331,17 +332,17 @@ class Servers:
 
     def stop_disk(self, key):
         info = self.mounts[key]
-        if QMessageBox.question(self, tr("Отключение"), tr("Все файлы закрыты и запись завершена?"),
+        if QMessageBox.question(self, tr("Unmount"), tr("Have you closed all files and finished writing?"),
                                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
-            self.job(tr("Отключение диска…"), lambda: unmount(info["process"], info["target"]), lambda _: None)
+            self.job(tr("Unmounting…"), lambda: unmount(info["process"], info["target"]), lambda _: None)
 
     def sync_disk(self):
         info = self.mounts.get(self.current)
         self.process = info["process"] if info else None
         self.target = info["target"] if info else ""
-        self.mount_btn.setText(tr("Отключить диск") if info else tr("Монтировать"))
+        self.mount_btn.setText(tr("Unmount") if info else tr("Mount"))
         self.open_btn.setEnabled(bool(info and info["ready"]))
-        self.disk_state.setText((tr("Диск подключён") if info["ready"] else tr("Подключение…")) if info else tr("Диск отключён"))
+        self.disk_state.setText((tr("Drive mounted") if info["ready"] else tr("Connecting…")) if info else tr("Drive unmounted"))
 
     def poll_disks(self):
         for key, info in list(self.mounts.items()):
@@ -355,12 +356,12 @@ class Servers:
                     self.errors[key] = error
                 self.sync_disk()
                 self.reload_servers()
-                self.status.setText(self.errors.get(key, tr("Диск отключён")))
+                self.status.setText(self.errors.get(key, tr("Drive unmounted")))
             elif not info["ready"] and os.path.ismount(info["target"] + os.sep):
                 info["ready"] = True
                 self.sync_disk()
                 self.reload_servers()
                 if self.current == key:
-                    self.status.setText(tr("Диск подключён") + " · " + info["target"])
+                    self.status.setText(tr("Drive mounted") + " · " + info["target"])
                 if info["reveal"] and sys.platform == "darwin":
                     QDesktopServices.openUrl(QUrl.fromLocalFile(info["target"]))

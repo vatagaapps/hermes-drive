@@ -2,13 +2,13 @@
 set -eu
 cd "$(dirname "$0")"
 export PYINSTALLER_CONFIG_DIR="$PWD/build/pyinstaller"
-version=${VERSION:-0.2.0}
+version=${VERSION:-0.3.0}
 .venv/bin/python make_icon.py
 stdlib=$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')
 cp "$stdlib/LICENSE.txt" build/Python.txt
 iconutil -c icns build/Hermes.iconset
 .venv/bin/pyinstaller --noconfirm --windowed --name 'Hermes Drive' --icon build/Hermes.icns \
-  --add-data "licenses:licenses" --add-data "LICENSE:licenses" --add-data "build/Python.txt:licenses" \
+  --add-data "locales:locales" --add-data "licenses:licenses" --add-data "LICENSE:licenses" --add-data "build/Python.txt:licenses" \
   --osx-bundle-identifier app.hermesdrive.desktop --add-binary ".venv/bin/rclone:." main.py
 app="dist/Hermes Drive.app"
 plutil -replace CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"

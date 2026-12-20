@@ -135,7 +135,8 @@
   "Open your agent’s dashboard, then click here to connect": "打开智能体控制面板，然后点击此处连接",
   "Dashboard file access failed ({})": "文件访问失败 ({})",
   "Signed in to Nous Portal": "已登录 Nous Portal",
-  "File access requires a separate Dashboard sign-in.": "访问文件需要单独登录 Dashboard。",
   "Could not load agents": "无法加载智能体",
-  "Continue in your browser…": "请在浏览器中继续…"
+  "Continue in your browser…": "请在浏览器中继续…",
+  "Open in your browser": "在浏览器中打开",
+  "Check file access in Hermes Drive…": "在 Hermes Drive 中检查文件访问权限…"
 }

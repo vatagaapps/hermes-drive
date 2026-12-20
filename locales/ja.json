@@ -135,7 +135,8 @@
   "Open your agent’s dashboard, then click here to connect": "エージェントのダッシュボードを開き、ここをクリックして接続",
   "Dashboard file access failed ({})": "ファイルへのアクセスに失敗しました ({})",
   "Signed in to Nous Portal": "Nous Portal にログインしました",
-  "File access requires a separate Dashboard sign-in.": "ファイルへのアクセスには Dashboard への別途ログインが必要です。",
   "Could not load agents": "エージェントを読み込めませんでした",
-  "Continue in your browser…": "ブラウザで続行してください…"
+  "Continue in your browser…": "ブラウザで続行してください…",
+  "Open in your browser": "ブラウザで開く",
+  "Check file access in Hermes Drive…": "Hermes Drive でファイルアクセスを確認…"
 }

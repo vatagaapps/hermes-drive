@@ -156,14 +156,40 @@ class Servers:
             focus()
             title = tr("Signed in to Nous Portal")
 
-            def display_agents(names):
+            def display_agents(agents):
                 self.status.setText(title)
-                box = QMessageBox(self)
-                box.setWindowTitle(title)
-                box.setTextFormat(Qt.PlainText)
-                box.setText("Hermes Cloud · " + str(len(names)) + "\n" + "\n".join(names))
-                box.setInformativeText(tr("File access requires a separate Dashboard sign-in."))
-                box.exec()
+                dialog = QDialog(self)
+                dialog.setWindowTitle(title)
+                layout = QVBoxLayout(dialog)
+                choices = QComboBox()
+                for name, url in agents:
+                    choices.addItem(name, url)
+                if agents:
+                    layout.addWidget(choices)
+                hint = QLabel()
+                layout.addWidget(hint)
+                browser = QPushButton()
+                browser.setDefault(True)
+
+                def update_choice():
+                    direct = choices.currentData() not in (None, portal_auth.PORTAL + "/")
+                    browser.setText("Dashboard ↗" if direct else "Nous Portal ↗")
+                    hint.setText(tr("Open in your browser") if direct else
+                                 "Cloud → Manage Agents → Configure → Open Dashboard")
+
+                def launch():
+                    if QDesktopServices.openUrl(QUrl(choices.currentData() or portal_auth.PORTAL + "/")):
+                        dialog.accept()
+                    else:
+                        hint.setText(tr("Operation failed"))
+
+                choices.currentIndexChanged.connect(update_choice)
+                update_choice()
+                browser.clicked.connect(launch)
+                layout.addWidget(browser)
+                layout.addWidget(btn(tr("Check file access in Hermes Drive…"), lambda: dialog.done(2)))
+                if dialog.exec() == 2:
+                    self.open_cloud()
 
             self.job(title, lambda: portal_auth.list_agents(token), display_agents,
                      lambda exc: self.status.setText(title + " · " + tr("Could not load agents")))

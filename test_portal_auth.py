@@ -50,3 +50,10 @@ class BrowserLogin(unittest.TestCase):
                     self.assertEqual(portal_auth.sign_in(), "test")
                 self.worker.join()
                 self.assertEqual(results, [400, 200])
+
+    def test_dashboard_links(self):
+        url = "https://demo.nousresearch.com/dashboard"
+        self.assertEqual(portal_auth.dashboard_url({"dashboard_url": url}), url)
+        for invalid in (None, "https://demo.nousresearch.com.example.org", "http://demo.nousresearch.com",
+                        "https://foo@demo.nousresearch.com", url + "?token=secret", "file:///tmp"):
+            self.assertEqual(portal_auth.dashboard_url({"dashboardUrl": invalid}), portal_auth.PORTAL + "/")

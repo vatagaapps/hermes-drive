@@ -135,7 +135,8 @@
   "Open your agent’s dashboard, then click here to connect": "Откройте панель агента и нажмите здесь для подключения",
   "Dashboard file access failed ({})": "Нет доступа к файлам агента ({})",
   "Signed in to Nous Portal": "Вход в Nous Portal выполнен",
-  "File access requires a separate Dashboard sign-in.": "Для доступа к файлам требуется отдельный вход в Dashboard.",
   "Could not load agents": "Не удалось загрузить список агентов",
-  "Continue in your browser…": "Продолжите в браузере…"
+  "Continue in your browser…": "Продолжите в браузере…",
+  "Open in your browser": "Открыть в браузере",
+  "Check file access in Hermes Drive…": "Проверить доступ к файлам в Hermes Drive…"
 }

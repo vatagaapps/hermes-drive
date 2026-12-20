@@ -135,7 +135,8 @@
   "Open your agent’s dashboard, then click here to connect": "Abre el panel del agente y pulsa aquí para conectar",
   "Dashboard file access failed ({})": "Error de acceso a los archivos ({})",
   "Signed in to Nous Portal": "Sesión iniciada en Nous Portal",
-  "File access requires a separate Dashboard sign-in.": "Para acceder a los archivos, inicia sesión por separado en Dashboard.",
   "Could not load agents": "No se pudieron cargar los agentes",
-  "Continue in your browser…": "Continúa en el navegador…"
+  "Continue in your browser…": "Continúa en el navegador…",
+  "Open in your browser": "Abrir en el navegador",
+  "Check file access in Hermes Drive…": "Comprobar acceso a archivos en Hermes Drive…"
 }

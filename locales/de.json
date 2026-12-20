@@ -129,5 +129,7 @@
   "Items in folder: {}": "Objekte im Ordner: {}",
   "Open Hermes Drive at login": "Hermes Drive bei der Anmeldung öffnen",
   "Install FUSE 3 and check access to /dev/fuse.": "Installieren Sie FUSE 3 und prüfen Sie den Zugriff auf /dev/fuse.",
-  "Ready to mount.": "Bereit zum Einbinden."
+  "Ready to mount.": "Bereit zum Einbinden.",
+  "Install WinFsp to mount a drive.": "Installieren Sie WinFsp zum Einbinden eines Laufwerks.",
+  "Enable OpenSSH Client in Windows Optional Features.": "Aktivieren Sie den OpenSSH-Client in den optionalen Windows-Features."
 }

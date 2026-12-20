@@ -14,6 +14,10 @@ PROFILE = DATA / "profile.json"
 RCLONE = shutil.which("rclone", path=str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")) or "rclone"
 if getattr(sys, "frozen", False) and sys.platform == "darwin":
     RCLONE = str(Path(sys._MEIPASS) / "rclone")
+if os.name == "nt":
+    import win_drive
+    if getattr(sys, "frozen", False):
+        RCLONE = str(Path(sys._MEIPASS) / "rclone.exe")
 if sys.platform.startswith("linux"):
     bundled = Path(__file__).resolve().with_name("rclone")
     if bundled.is_file():
@@ -46,7 +50,12 @@ def run(args, env=None, secret=None, timeout=30):
 def scan(host, port):
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.:-]*", host) or not 1 <= int(port) <= 65535:
         raise ValueError(tr("Check the host and port"))
-    lines = run(["ssh-keyscan", "-T", "6", "-p", port, "-t", "ed25519,ecdsa,rsa", host])
+    scanner = "ssh-keyscan"
+    if os.name == "nt":
+        scanner = str(Path(os.environ["SystemRoot"]) / "System32/OpenSSH/ssh-keyscan.exe")
+        if not Path(scanner).is_file():
+            raise RuntimeError(tr("Enable OpenSSH Client in Windows Optional Features."))
+    lines = run([scanner, "-T", "6", "-p", port, "-t", "ed25519,ecdsa,rsa", host])
     keys = [s.split() for s in lines.splitlines() if s and not s.startswith("#")]
     if not keys:
         raise ValueError(tr("Server did not provide an SSH key"))
@@ -120,9 +129,13 @@ class Drive:
                 raise ValueError(tr("Choose an empty local folder"))
         identity = json.dumps([self.profile[k] for k in ("host", "port", "user", "root", "pin")] + [target])
         cache = DATA / "cache" / hashlib.sha256(identity.encode()).hexdigest()
-        return subprocess.Popen(self.cmd + ["mount", self.root, target, *(["--volname", Path(target).name] if sys.platform == "darwin" else []), "--vfs-cache-mode", "writes",
-                                "--cache-dir", str(cache), "--vfs-write-back", "0s", "--dir-cache-time", "5s"],
-                                env=self.env, stderr=log, creationflags=FLAGS)
+        cmd = self.cmd + ["mount", self.root, target, "--vfs-cache-mode", "writes",
+                          "--cache-dir", str(cache), "--vfs-write-back", "0s", "--dir-cache-time", "5s"]
+        if os.name == "nt":
+            return win_drive.mount(cmd, self.env, log)
+        if sys.platform == "darwin":
+            cmd.extend(["--volname", Path(target).name])
+        return subprocess.Popen(cmd, env=self.env, stderr=log, creationflags=FLAGS)
 
 
 def unmount(process, target):
@@ -130,6 +143,8 @@ def unmount(process, target):
         run(["/usr/sbin/diskutil", "unmount", target])
     elif os.name == "posix" and os.path.ismount(target):
         run([shutil.which("fusermount3") or "fusermount", "-u", target])
+    elif os.name == "nt" and process.poll() is None:
+        win_drive.unmount(process)
     elif process.poll() is None:
         process.terminate()
     process.wait(timeout=12)

@@ -6,11 +6,34 @@ on:
     inputs:
       version:
         description: 'Test build tag (vMAJOR.MINOR.PATCH)'
-        default: v0.4.0
+        default: v0.5.0
         required: true
 permissions:
   contents: read
 jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install Windows build and mount prerequisites
+        run: ./windows/ci.ps1
+      - name: Test WinFsp, package and run the installer and portable app
+        env:
+          TAG: ${{ inputs.version || github.ref_name }}
+          TEST_MOUNT: '1'
+        run: ./windows/build.ps1 -Tag $env:TAG
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windows-x64
+          path: dist/windows/
+          if-no-files-found: error
   macos:
     runs-on: macos-15
     steps:
@@ -90,22 +113,22 @@ jobs:
           ./rclone version
           TEST
   verify:
-    needs: [macos, install]
+    needs: [macos, install, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v7
-      - name: Check all seven downloads and create one checksum list
+      - name: Check all nine downloads and create one checksum list
         run: |
           set -euo pipefail
           mkdir assets
-          for dir in macos-arm64 linux; do
+          for dir in macos-arm64 linux windows-x64; do
             (cd "$dir" && sha256sum --strict -c SHA256SUMS)
             cp "$dir"/*.sha256 assets/
           done
-          cp macos-arm64/*.{pkg,zip} linux/*.{deb,rpm,tar.gz} assets/
+          cp macos-arm64/*.{pkg,zip} linux/*.{deb,rpm,tar.gz} windows-x64/*.{exe,zip} assets/
           cd assets
           cat *.sha256 > SHA256SUMS
-          test "$(wc -l < SHA256SUMS)" -eq 7
+          test "$(wc -l < SHA256SUMS)" -eq 9
           sha256sum --strict -c SHA256SUMS
       - uses: actions/upload-artifact@v6
         with:
@@ -125,7 +148,7 @@ jobs:
           sha256sum --strict -c SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "Hermes Drive $GITHUB_REF_NAME" --generate-notes \
-            --notes "macOS Apple Silicon and Linux (x86-64 and ARM64). Verify SHA-256 before installation. See the README for installation instructions and signing limitations." \
-            *.pkg *.zip *.rpm *.deb *.tar.gz *.sha256 SHA256SUMS
+            --notes "Windows x64, macOS Apple Silicon and Linux (x86-64 and ARM64). Verify SHA-256 before installation. See the README for installation instructions and signing limitations." \
+            *.exe *.pkg *.zip *.rpm *.deb *.tar.gz *.sha256 SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}

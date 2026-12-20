@@ -18,6 +18,9 @@ from profiles import Profiles, LINUX
 from servers import Servers
 
 
+WINDOWS = os.name == "nt"
+if WINDOWS:
+    import win_drive
 MAC = sys.platform == "darwin"
 if MAC:
     import mac_dock
@@ -42,7 +45,7 @@ class Window(Servers, QWidget):
             self.setStyleSheet(theme(self.palette().window().color().lightness() < 128))
             if hasattr(hints, "colorSchemeChanged"):
                 hints.colorSchemeChanged.connect(lambda scheme: self.setStyleSheet(theme(scheme == Qt.ColorScheme.Dark)))
-        if LINUX:
+        if LINUX or WINDOWS:
             self.setWindowIcon(QIcon.fromTheme("hermes-drive", QIcon(brand().pixmap())))
         self.pool = ThreadPoolExecutor(1)
         self.future = self.process = self.drive = None
@@ -75,9 +78,11 @@ class Window(Servers, QWidget):
         notice.addWidget(info, 1)
         if MAC:
             notice.addWidget(button(tr("FUSE-T website ↗"), self.open_installer))
+        if WINDOWS:
+            notice.addWidget(button("WinFsp ↗", lambda: QDesktopServices.openUrl(QUrl("https://winfsp.dev/rel/"))))
         notice.addWidget(button(tr("Check again"), self.recheck))
         layout.addWidget(self.notice)
-        self.notice.setVisible(not (linux_mount_available() if LINUX else fuse_t_available()))
+        self.notice.setVisible(not (linux_mount_available() if LINUX else win_drive.available() if WINDOWS else fuse_t_available()))
         self.pages = QStackedWidget()
         layout.addWidget(self.pages)
         self.status = label(tr("SSH access and SFTP support are required."), "quiet")
@@ -129,6 +134,7 @@ class Window(Servers, QWidget):
         if not MAC:
             self.change_mode(self.mode.currentIndex())
         self.mount_hint.setText((tr("Install FUSE 3 and check access to /dev/fuse.") + " " if LINUX else
+                                 tr("Install WinFsp to mount a drive.") + " " if WINDOWS else
                                  tr("FUSE-T is required to mount a drive in Finder. ")) +
                                 tr("You can still browse and transfer files."))
         self.set_connected(self.drive is not None)
@@ -161,6 +167,11 @@ class Window(Servers, QWidget):
             QMessageBox.information(self, "FUSE-T", tr("Open https://www.fuse-t.org/ in your browser."))
 
     def recheck(self):
+        if WINDOWS and not LINUX:
+            ready = win_drive.available()
+            self.notice.setVisible(not ready)
+            self.status.setText(tr("Ready to mount.") if ready else tr("Install WinFsp to mount a drive."))
+            return ready
         if LINUX:
             ready = linux_mount_available()
             self.notice.setVisible(not ready)
@@ -176,7 +187,7 @@ class Window(Servers, QWidget):
 
     def setup_tray(self):
         self.tray = None
-        if not (MAC or LINUX) or not QSystemTrayIcon.isSystemTrayAvailable():
+        if not (MAC or LINUX or WINDOWS) or not QSystemTrayIcon.isSystemTrayAvailable():
             return
         pixmap = QPixmap(44, 44)
         pixmap.fill(Qt.transparent)
@@ -193,7 +204,7 @@ class Window(Servers, QWidget):
         icon = QIcon(pixmap)
         icon.setIsMask(True)
         self.tray = QSystemTrayIcon(icon if MAC else self.windowIcon(), self)
-        if LINUX:
+        if LINUX or WINDOWS:
             self.tray.activated.connect(lambda reason: self.show_window()
                                         if reason == QSystemTrayIcon.Trigger else None)
         self.tray.setToolTip("Hermes Drive")
@@ -417,6 +428,11 @@ class Window(Servers, QWidget):
 
     def connect_drive(self):
         p = {k:v.text().strip() for k,v in self.fields.items()}
+        if WINDOWS:
+            p["target"] = p["target"].upper().rstrip("\\/")
+            if len(p["target"]) != 2 or p["target"][0] not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" or p["target"][1] != ":":
+                self.status.setText(tr("Choose an available drive letter such as H:"))
+                return
         p["mode"] = self.mode.currentIndex()
         if not all(p[k] for k in ("host", "port", "user", "root", "target")):
             self.status.setText(tr("Enter the host, port, username and paths"))
@@ -523,7 +539,7 @@ class Window(Servers, QWidget):
     def toggle_mount(self):
         if self.process:
             self.stop_disk(self.current)
-        elif (MAC or LINUX) and not self.recheck():
+        elif (MAC or LINUX or WINDOWS) and not self.recheck():
             return
         else:
             try:
@@ -554,6 +570,16 @@ if __name__ == "__main__":
     app.setApplicationName("Hermes Drive")
     if LINUX:
         app.setDesktopFileName("hermes-drive")
+    if WINDOWS and "--smoke-test" in sys.argv:
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            PROFILE = Path(tmp) / "test.json"
+            window = Window()
+            window.show()
+            app.processEvents()
+            if window.pages.currentIndex() != 2 or not language.catalog("ru"):
+                sys.exit(1)
+        sys.exit(0)
     window = Window()
     window.show()
     sys.exit(app.exec())

@@ -129,5 +129,7 @@
   "Items in folder: {}": "Elementos en la carpeta: {}",
   "Open Hermes Drive at login": "Abrir Hermes Drive al iniciar sesión",
   "Install FUSE 3 and check access to /dev/fuse.": "Instala FUSE 3 y comprueba el acceso a /dev/fuse.",
-  "Ready to mount.": "Listo para montar."
+  "Ready to mount.": "Listo para montar.",
+  "Install WinFsp to mount a drive.": "Instala WinFsp para montar un disco.",
+  "Enable OpenSSH Client in Windows Optional Features.": "Activa el cliente OpenSSH en Características opcionales de Windows."
 }

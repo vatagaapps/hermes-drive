@@ -175,7 +175,10 @@ class Servers:
         self.current = key
         self.saved = p = self.store.servers.get(key, {})
         self.server_name.setText(p.get("name", ""))
-        target = "H:" if os.name == "nt" else str(Path.home() / "Hermes Drive")
+        target = str(Path.home() / "Hermes Drive")
+        if os.name == "nt":
+            from win_drive import free_letter
+            target = free_letter(self.store.servers.values())
         if not key and self.store.servers and os.name != "nt":
             n = 2
             while any(s["target"] == f"{target} {n}" for s in self.store.servers.values()):
@@ -358,7 +361,7 @@ class Servers:
                 self.sync_disk()
                 self.reload_servers()
                 self.status.setText(self.errors.get(key, tr("Drive unmounted")))
-            elif not info["ready"] and os.path.ismount(info["target"] + os.sep):
+            elif not info["ready"] and (os.path.isdir if os.name == "nt" else os.path.ismount)(info["target"] + os.sep):
                 info["ready"] = True
                 self.sync_disk()
                 self.reload_servers()

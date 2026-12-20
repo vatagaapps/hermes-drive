@@ -129,5 +129,7 @@
   "Items in folder: {}": "Объектов в каталоге — {}",
   "Open Hermes Drive at login": "Открывать Hermes Drive при входе в систему",
   "Install FUSE 3 and check access to /dev/fuse.": "Установите FUSE 3 и проверьте доступ к /dev/fuse.",
-  "Ready to mount.": "Можно подключить диск."
+  "Ready to mount.": "Можно подключить диск.",
+  "Install WinFsp to mount a drive.": "Для подключения диска установите WinFsp.",
+  "Enable OpenSSH Client in Windows Optional Features.": "Включите клиент OpenSSH в дополнительных компонентах Windows."
 }

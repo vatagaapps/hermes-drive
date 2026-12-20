@@ -39,7 +39,7 @@ class Integration(unittest.TestCase):
                     keyed = drive.Drive(dict(d.profile, mode=1, key=str(root / name)), secret)
                     self.assertEqual(keyed.listing([])[0]["Name"], "Документы")
                 src = root / "in.txt"
-                src.write_text("Привет")
+                src.write_text("Привет", encoding="utf-8")
                 parts = ["Документы", "test file.txt"]
                 d.transfer(parts, src, True)
                 with self.assertRaises(FileExistsError):
@@ -47,14 +47,19 @@ class Integration(unittest.TestCase):
                 d.transfer(parts, root / "out", False)
                 if os.getenv("TEST_MOUNT"):
                     target = root / "Hermes Drive"
+                    if os.name == "nt":
+                        from win_drive import free_letter
+                        target = Path(free_letter([]) + os.sep)
+                    mountpoint = target.drive if os.name == "nt" else str(target)
+                    ready = target.is_dir if os.name == "nt" else target.is_mount
                     with tempfile.TemporaryFile() as log:
-                        mount = d.mount(str(target), log)
+                        mount = d.mount(mountpoint, log)
                         try:
                             for _ in range(100):
-                                if target.is_mount() or mount.poll() is not None:
+                                if ready() or mount.poll() is not None:
                                     break
                                 time.sleep(.1)
-                            if not target.is_mount():
+                            if not ready():
                                 log.seek(0)
                                 self.fail(log.read().decode())
                             if os.sys.platform == "darwin":
@@ -69,9 +74,9 @@ class Integration(unittest.TestCase):
                             self.assertEqual(target.joinpath(*parts).read_bytes(), src.read_bytes())
                         finally:
                             if mount.poll() is None:
-                                drive.unmount(mount, str(target))
+                                drive.unmount(mount, mountpoint)
                             mount.wait(10)
-                            self.assertFalse(target.is_mount())
+                            self.assertFalse(ready())
                     if os.sys.platform == "darwin":
                         self.check_startup(root, d.profile)
                 self.assertEqual((root / "out").read_bytes(), src.read_bytes())

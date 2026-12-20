@@ -54,7 +54,7 @@ def login_item(enabled):
 class Profiles:
     def __init__(self, path):
         self.path = path
-        data = json.loads(path.read_text()) if path.exists() else {}
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         self.servers = data.get("servers", {})
         self.default = data.get("default")
         self.language = data.get("language", "en")

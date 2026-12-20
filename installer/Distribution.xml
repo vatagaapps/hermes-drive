@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>Hermes Drive</title>
+  <welcome file="welcome.html" mime-type="text/html"/>
+  <options customize="never" require-scripts="true" hostArchitectures="arm64"/>
+  <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+  <installation-check script="checkFuseT()"/>
+  <script><![CDATA[
+    function checkFuseT() {
+      if (system.files.fileExistsAtPath('/usr/local/lib/libfuse-t.dylib') &&
+          system.files.fileExistsAtPath('/Library/Frameworks/fuse_t.framework/Resources/go-nfsv4')) {
+        return true;
+      }
+      my.result.type = 'Warning';
+      my.result.title = 'Для подключения диска в Finder нужен FUSE-T';
+      my.result.message = 'FUSE-T не найден или установлен не полностью. Можно продолжить установку и работать с файлами по SFTP. Для подключения диска скачайте установщик с https://www.fuse-t.org/ и установите FUSE-T. Затем в Hermes Drive нажмите «Проверить снова».';
+      return false;
+    }
+  ]]></script>
+  <choices-outline><line choice="app"/></choices-outline>
+  <choice id="app" visible="false" title="Hermes Drive">
+    <pkg-ref id="app.hermesdrive.desktop"/>
+  </choice>
+  <pkg-ref id="app.hermesdrive.desktop">HermesDriveComponent.pkg</pkg-ref>
+</installer-gui-script>

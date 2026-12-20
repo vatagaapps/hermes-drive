@@ -1,0 +1,19 @@
+Hermes Drive uses the following third-party components under their own licenses.
+
+Qt 6.8.3, PySide6 Essentials 6.8.3 and Shiboken6 6.8.3
+Copyright The Qt Company Ltd. and contributors.
+Dynamically linked under GNU LGPL version 3. See LGPL-3.0-only.txt and GPL-3.0-only.txt.
+Source repositories (tag v6.8.3):
+https://code.qt.io/cgit/qt/qtbase.git/
+https://code.qt.io/cgit/pyside/pyside-setup.git/
+Rebuild with replacement libraries by installing the corresponding compatible
+wheels in .venv and running ./build-mac.sh. Modification and reverse engineering
+for debugging changes to these libraries are permitted.
+
+rclone 1.70.3 (MIT, see rclone.txt)
+https://github.com/rclone/rclone/tree/v1.70.3
+
+CPython (see Python.txt)
+https://github.com/python/cpython
+
+FUSE-T is installed separately and is not included in this distribution.

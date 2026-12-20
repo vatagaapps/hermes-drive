@@ -90,16 +90,16 @@ With Python 3.9+ and nFPM 2.49.2 on PATH, run `python3 linux/build.py 0.5.0` fro
 The macOS client targets **Apple Silicon with macOS 13 or later**. Its Swift and AppKit interface uses native windows, menus, file dialogs and SF Symbols. A bundled Python helper handles connections, Keychain access and rclone over private pipes. Only the Linux and Windows clients use Qt. Install [FUSE-T](https://www.fuse-t.org/) separately for Finder mounting. You can browse and transfer files without it.
 
 1. Open [GitHub Releases](https://github.com/vatagaapps/hermes-drive/releases). If no release is available, [run from source](#run-from-source).
-2. Under **Assets**, download the installer (`.pkg`) or app archive (`.zip`) and its matching `.sha256` file. Keep the original filenames.
-3. **Verify the checksum before opening the download.** For example, for the v0.5.0 installer, run the following in Terminal.
+2. Under **Assets**, download the macOS disk image (`.dmg`) and the matching `.dmg.sha256` file. Keep both filenames unchanged.
+3. **Verify the checksum before opening the image.** Replace the example version with the version you downloaded.
 
    ```sh
    cd ~/Downloads
-   shasum -a 256 -c Hermes-Drive-v0.5.0-macos-arm64.pkg.sha256
+   shasum -a 256 -c Hermes-Drive-v0.6.0-macos-arm64.dmg.sha256
    ```
 
-   Substitute the version you downloaded. For the archive, use `.zip.sha256`. To verify both downloads together, save both files and `SHA256SUMS` in the same folder and run `shasum -a 256 -c SHA256SUMS`. Continue only if each file reports **OK**. If a checksum is missing or fails, download the files again from the same release.
-4. Run the verified installer, or unzip the archive and move **Hermes Drive.app** to Applications. The installer checks for FUSE-T. If you install FUSE-T later, click **Check again** in Hermes Drive.
+   Continue only if the image reports **OK**. If verification fails, download both files again from the same release.
+4. Open the DMG, drag **Hermes Drive** to **Applications**, then eject the image and open the app from Applications. Dragging the app does not install or check FUSE-T. Hermes Drive checks for FUSE-T at launch and before mounting.
 
 The checksums verify that the files match the release assets. They do not authenticate the publisher. Current builds lack a Developer ID signature and Apple notarization, so macOS may block them.
 
@@ -135,7 +135,7 @@ Profiles and preferences are stored in `~/.hermes-drive/profile.json`. An older 
 
 English is the default for new installations. Choose a language in **Settings** and click **Save**. The interface updates immediately without disconnecting mounted drives.
 
-The app supports English, Russian, French, German, Brazilian Portuguese, Spanish, Japanese, Simplified Chinese, and Korean. The macOS installer uses English. Native system dialogs may follow the operating system language.
+The app supports English, Russian, French, German, Brazilian Portuguese, Spanish, Japanese, Simplified Chinese, and Korean. Native system dialogs may follow the operating system language.
 
 ## Run from source
 
@@ -169,16 +169,16 @@ py -3.12 -m venv .venv
 
 ## Test and build
 
-Run `.venv/bin/python -m unittest` to test the app, including file transfers against a temporary local server on `127.0.0.1:23481`. Run `node installer/test.js` to check installer behavior. For the optional Finder and mounting tests, install FUSE-T and Xcode Command Line Tools, then run `TEST_MOUNT=1 TEST_FINDER=1 .venv/bin/python -m unittest`.
+Run `.venv/bin/python -m unittest` to test the app, including file transfers against a temporary local server on `127.0.0.1:23481`. Run `./test-native.sh` after building the macOS app to check its native interface. For the optional Finder and mounting tests, install FUSE-T and Xcode Command Line Tools, then run `TEST_MOUNT=1 TEST_FINDER=1 .venv/bin/python -m unittest`.
 
-To build on Apple Silicon, install Xcode Command Line Tools and Node.js. Install the Qt test dependencies with `.venv/bin/python -m pip install -r requirements.txt`, then run these commands from the project root with the virtual environment above.
+To build on Apple Silicon, install Xcode Command Line Tools. Install the Qt test dependencies with `.venv/bin/python -m pip install -r requirements.txt`, then run these commands from the project root with the virtual environment above.
 
 ```sh
 .venv/bin/python -m pip install pyinstaller==6.16.0
-./release-mac.sh v0.5.0
+./release-mac.sh v0.6.0
 ```
 
-The script downloads rclone 1.70.3, checks its SHA-256 digest, runs the tests, and writes the installer, archive, individual checksums, and `SHA256SUMS` to `dist/`. Verify installation and mounting on a clean system before publishing.
+The script downloads rclone 1.70.3, checks its SHA-256 digest, runs the tests, and writes the DMG, its SHA-256 file and `SHA256SUMS` to `dist/`. Only the image and checksums are published for macOS. For local testing, `./build-rc-mac.sh` keeps a standalone `Hermes Drive RC.app` beside the image in the RC directory. Verify installation and mounting on a clean system before publishing.
 
 ## License
 

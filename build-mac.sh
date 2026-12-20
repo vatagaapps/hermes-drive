@@ -27,17 +27,3 @@ if [[ -e "dist/Hermes Drive.app" ]]; then
   mv "dist/Hermes Drive.app" "$backup/"
 fi
 ditto "$app" "dist/Hermes Drive.app"
-pkgbuild --analyze --root "$stage" build/components.plist
-.venv/bin/python - <<'PYTHON'
-import plistlib
-from pathlib import Path
-path = Path('build/components.plist')
-items = plistlib.loads(path.read_bytes())
-for item in items:
-    item['BundleIsRelocatable'] = False
-path.write_bytes(plistlib.dumps(items))
-PYTHON
-pkgbuild --root "$stage" --component-plist build/components.plist --install-location /Applications \
-  --identifier app.hermesdrive.desktop --version "$version" build/HermesDriveComponent.pkg
-productbuild --distribution installer/Distribution.xml --package-path build \
-  --resources installer/resources 'dist/Hermes Drive.pkg'

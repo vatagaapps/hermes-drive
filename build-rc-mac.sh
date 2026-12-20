@@ -1,15 +1,16 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-mkdir -p build dist/rc14
+rc=15
+output="dist/rc$rc"
+mkdir -p build "$output"
 stage=$(mktemp -d "$PWD/build/rc.XXXXXX")
 ln -s "$PWD/.venv" "$stage/.venv"
-cp -R macos *.py build-mac.sh locales licenses LICENSE installer "$stage/"
+cp -R macos *.py build-mac.sh locales licenses LICENSE "$stage/"
 (cd "$stage" && VERSION=0.6.0 ./build-mac.sh)
-cp "$stage/dist/Hermes Drive.pkg" dist/rc14/Hermes-Drive-0.6.0-rc.14.pkg
-cd dist/rc14
-ditto "$stage/dist/Hermes Drive.app" 'Hermes Drive RC.app'
-codesign --verify --deep --strict 'Hermes Drive RC.app'
-ditto -c -k --sequesterRsrc --keepParent 'Hermes Drive RC.app' Hermes-Drive-0.6.0-rc.14.zip
-shasum -a 256 Hermes-Drive-0.6.0-rc.14.{pkg,zip} > SHA256SUMS
-shasum -a 256 -c SHA256SUMS
+app="$output/Hermes Drive RC.app"
+if [[ -e "$app" ]]; then
+  mv "$app" "$stage/previous.app"
+fi
+ditto "$stage/dist/Hermes Drive.app" "$app"
+./package-mac.sh "$app" "$output/Hermes-Drive-0.6.0-rc.$rc-macos-arm64.dmg"

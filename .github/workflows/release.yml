@@ -53,9 +53,8 @@ jobs:
         with:
           name: macos-arm64
           path: |
-            dist/Hermes-Drive-*.pkg
-            dist/Hermes-Drive-*.zip
-            dist/Hermes-Drive-*.sha256
+            dist/Hermes-Drive-*.dmg
+            dist/Hermes-Drive-*.dmg.sha256
             dist/SHA256SUMS
           if-no-files-found: error
   linux:
@@ -117,7 +116,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v7
-      - name: Check all nine downloads and create one checksum list
+      - name: Check all eight downloads and create one checksum list
         run: |
           set -euo pipefail
           mkdir assets
@@ -125,10 +124,10 @@ jobs:
             (cd "$dir" && sha256sum --strict -c SHA256SUMS)
             cp "$dir"/*.sha256 assets/
           done
-          cp macos-arm64/*.{pkg,zip} linux/*.{deb,rpm,tar.gz} windows-x64/*.{exe,zip} assets/
+          cp macos-arm64/*.dmg linux/*.{deb,rpm,tar.gz} windows-x64/*.{exe,zip} assets/
           cd assets
           cat *.sha256 > SHA256SUMS
-          test "$(wc -l < SHA256SUMS)" -eq 9
+          test "$(wc -l < SHA256SUMS)" -eq 8
           sha256sum --strict -c SHA256SUMS
       - uses: actions/upload-artifact@v6
         with:
@@ -149,6 +148,6 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "Hermes Drive $GITHUB_REF_NAME" --generate-notes \
             --notes "Windows x64, macOS Apple Silicon and Linux (x86-64 and ARM64). Verify SHA-256 before installation. See the README for installation instructions and signing limitations." \
-            *.exe *.pkg *.zip *.rpm *.deb *.tar.gz *.sha256 SHA256SUMS
+            *.exe *.dmg *.zip *.rpm *.deb *.tar.gz *.sha256 SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}

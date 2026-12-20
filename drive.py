@@ -14,7 +14,15 @@ PROFILE = DATA / "profile.json"
 RCLONE = shutil.which("rclone", path=str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")) or "rclone"
 if getattr(sys, "frozen", False) and sys.platform == "darwin":
     RCLONE = str(Path(sys._MEIPASS) / "rclone")
+if sys.platform.startswith("linux"):
+    bundled = Path(__file__).resolve().with_name("rclone")
+    if bundled.is_file():
+        RCLONE = str(bundled)
 FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def linux_mount_available():
+    return bool(shutil.which("fusermount3") and os.access("/dev/fuse", os.R_OK | os.W_OK))
 
 
 def fuse_t_available():
@@ -98,6 +106,8 @@ class Drive:
             self.env, timeout=None)
 
     def mount(self, target, log):
+        if sys.platform.startswith("linux") and not linux_mount_available():
+            raise RuntimeError(tr("Install FUSE 3 and check access to /dev/fuse."))
         if os.name == "nt":
             if not re.fullmatch("[A-Za-z]:", target) or os.path.exists(target + "\\"):
                 raise ValueError(tr("Choose an available drive letter such as H:"))

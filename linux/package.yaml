@@ -1,0 +1,52 @@
+name: hermes-drive
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+release: "1"
+maintainer: Hermes Drive contributors <240314407+vatagaapps@users.noreply.github.com>
+homepage: https://github.com/vatagaapps/hermes-drive
+license: MIT
+section: net
+priority: optional
+description: |
+  Desktop client for Hermes Agent storage
+  Mount remote drives, browse folders, and transfer files.
+overrides:
+  deb:
+    depends:
+      - python3 (>= 3.9)
+      - python3-pyside6.qtwidgets (>= 6.5)
+      - openssh-client
+      - fuse3
+      - xdg-utils
+  rpm:
+    depends:
+      - python3 >= 3.9
+      - python3-pyside6 >= 6.5
+      - openssh-clients
+      - fuse3
+      - xdg-utils
+rpm:
+  compression: gzip
+contents:
+  - src: ./linux/hermes-drive
+    dst: /usr/bin/hermes-drive
+    file_info:
+      mode: 0755
+  - src: ./build/linux-tools/${ARCH}/rclone
+    dst: /usr/lib/hermes-drive/rclone
+    file_info:
+      mode: 0755
+  - src: ${STAGE}/
+    dst: /usr/lib/hermes-drive/
+    type: tree
+  - src: ./linux/hermes-drive.desktop
+    dst: /usr/share/applications/hermes-drive.desktop
+  - src: ./linux/hermes-drive.png
+    dst: /usr/share/icons/hicolor/256x256/apps/hermes-drive.png
+  - src: ./LICENSE
+    dst: /usr/share/licenses/hermes-drive/LICENSE
+  - src: ./licenses/rclone.txt
+    dst: /usr/share/licenses/hermes-drive/rclone.txt
+  - src: ./README.md
+    dst: /usr/share/doc/hermes-drive/README.md

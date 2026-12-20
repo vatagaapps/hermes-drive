@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 export PYINSTALLER_CONFIG_DIR="$PWD/build/pyinstaller"
-version=${VERSION:-0.3.0}
+version=${VERSION:-0.4.0}
 .venv/bin/python make_icon.py
 stdlib=$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')
 cp "$stdlib/LICENSE.txt" build/Python.txt

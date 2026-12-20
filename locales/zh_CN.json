@@ -91,7 +91,7 @@
   "Only the local profile will be deleted.": "仅删除本地配置。",
   "The profile will be saved on successful sign-in.": "登录成功后将保存配置。",
   "Hermes Drive Settings": "Hermes Drive 设置",
-  "Language after restart": "重启后使用的语言",
+  "Language": "语言",
   "Manage servers…": "管理服务器…",
   "Open Hermes Drive when I log in to macOS": "登录 macOS 时打开 Hermes Drive",
   "Mount the default server": "挂载默认服务器",
@@ -126,5 +126,8 @@
   "Enter an absolute path": "请输入绝对路径。",
   "Choose an empty local folder": "请选择空的本地文件夹。",
   "Verify this fingerprint with the administrator of {}\n\n{}\n\nTrust this key?": "请与 {} 的管理员核对以下指纹\n\n{}\n\n信任此密钥吗？",
-  "Items in folder: {}": "文件夹中的项目数：{}"
+  "Items in folder: {}": "文件夹中的项目数：{}",
+  "Open Hermes Drive at login": "登录时打开 Hermes Drive",
+  "Install FUSE 3 and check access to /dev/fuse.": "请安装 FUSE 3 并检查 /dev/fuse 的访问权限。",
+  "Ready to mount.": "可以挂载。"
 }

@@ -91,7 +91,7 @@
   "Only the local profile will be deleted.": "Seul le profil local sera supprimé.",
   "The profile will be saved on successful sign-in.": "Le profil sera enregistré après la connexion.",
   "Hermes Drive Settings": "Réglages de Hermes Drive",
-  "Language after restart": "Langue après redémarrage",
+  "Language": "Langue",
   "Manage servers…": "Gérer les serveurs…",
   "Open Hermes Drive when I log in to macOS": "Ouvrir Hermes Drive à l’ouverture de session macOS",
   "Mount the default server": "Monter le serveur par défaut",
@@ -126,5 +126,8 @@
   "Enter an absolute path": "Indiquez un chemin absolu.",
   "Choose an empty local folder": "Choisissez un dossier local vide.",
   "Verify this fingerprint with the administrator of {}\n\n{}\n\nTrust this key?": "Vérifiez cette empreinte auprès de l’administrateur de {}\n\n{}\n\nFaire confiance à cette clé ?",
-  "Items in folder: {}": "Éléments du dossier : {}"
+  "Items in folder: {}": "Éléments du dossier : {}",
+  "Open Hermes Drive at login": "Ouvrir Hermes Drive à l’ouverture de session",
+  "Install FUSE 3 and check access to /dev/fuse.": "Installez FUSE 3 et vérifiez l’accès à /dev/fuse.",
+  "Ready to mount.": "Montage possible."
 }

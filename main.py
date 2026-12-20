@@ -6,15 +6,15 @@ from pathlib import Path
 import sys
 
 from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QAction, QDesktopServices, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFileDialog, QFrame, QGridLayout, QHeaderView, QHBoxLayout, QLabel,
     QLineEdit, QMessageBox, QPushButton, QStackedWidget, QStyle, QTreeWidget,
     QTreeWidgetItem, QVBoxLayout, QWidget, QMenu, QSystemTrayIcon,
 )
 from appearance import brand, label, theme
-from drive import Drive, PROFILE, scan, fuse_t_available
-from profiles import Profiles
+from drive import Drive, PROFILE, scan, fuse_t_available, linux_mount_available
+from profiles import Profiles, LINUX
 from servers import Servers
 
 
@@ -40,11 +40,15 @@ class Window(Servers, QWidget):
             self.resize(800, 580)
             hints = QApplication.styleHints()
             self.setStyleSheet(theme(self.palette().window().color().lightness() < 128))
-            hints.colorSchemeChanged.connect(lambda scheme: self.setStyleSheet(theme(scheme == Qt.ColorScheme.Dark)))
+            if hasattr(hints, "colorSchemeChanged"):
+                hints.colorSchemeChanged.connect(lambda scheme: self.setStyleSheet(theme(scheme == Qt.ColorScheme.Dark)))
+        if LINUX:
+            self.setWindowIcon(QIcon.fromTheme("hermes-drive", QIcon(brand().pixmap())))
         self.pool = ThreadPoolExecutor(1)
         self.future = self.process = self.drive = None
         self.store = Profiles(PROFILE)
-        language.language = self.store.language
+        # Capture stable English captions once, before translating the window.
+        language.language = "en"
         self.saved = {}
         self.server_name = QLineEdit()
         self.server_name.setPlaceholderText(tr("Server name (optional)"))
@@ -66,14 +70,14 @@ class Window(Servers, QWidget):
         self.notice = QWidget()
         notice = QHBoxLayout(self.notice)
         notice.setContentsMargins(0, 0, 0, 0)
-        info = QLabel(tr("FUSE-T is required to mount a drive in Finder. ") +
-                      tr("You can still browse and transfer files."))
+        info = self.mount_hint = QLabel()
         info.setWordWrap(True)
         notice.addWidget(info, 1)
-        notice.addWidget(button(tr("FUSE-T website ↗"), self.open_installer))
+        if MAC:
+            notice.addWidget(button(tr("FUSE-T website ↗"), self.open_installer))
         notice.addWidget(button(tr("Check again"), self.recheck))
         layout.addWidget(self.notice)
-        self.notice.setVisible(not fuse_t_available())
+        self.notice.setVisible(not (linux_mount_available() if LINUX else fuse_t_available()))
         self.pages = QStackedWidget()
         layout.addWidget(self.pages)
         self.status = label(tr("SSH access and SFTP support are required."), "quiet")
@@ -96,6 +100,51 @@ class Window(Servers, QWidget):
         self.timer.timeout.connect(self.tick)
         self.timer.start(150)
         self.setup_tray()
+        self.bind_captions()
+        self.apply_language()
+
+    def bind_captions(self):
+        # Only bind static UI strings. User-entered values and file names stay intact.
+        self.captions = []
+        for cls in (QLabel, QPushButton, QAction):
+            for widget in self.findChildren(cls):
+                if widget.text() and widget not in (self.location, self.status, getattr(self, "home", None)):
+                    self.captions.append((widget.setText, widget.text()))
+        for field in self.findChildren(QLineEdit):
+            if field.placeholderText():
+                self.captions.append((field.setPlaceholderText, field.placeholderText()))
+            if field.accessibleName():
+                self.captions.append((field.setAccessibleName, field.accessibleName()))
+        self.headers = [(tree, [tree.headerItem().text(i) for i in range(tree.columnCount())])
+                        for tree in (self.tree, self.servers)]
+
+    def apply_language(self):
+        language.language = self.store.language
+        for setter, source in self.captions:
+            setter(tr(source))
+        for tree, headers in self.headers:
+            tree.setHeaderLabels([tr(text) for text in headers])
+        for i, text in enumerate((tr("Password"), tr("Private key file"), tr("SSH agent"))):
+            self.mode.setItemText(i, text)
+        if not MAC:
+            self.change_mode(self.mode.currentIndex())
+        self.mount_hint.setText((tr("Install FUSE 3 and check access to /dev/fuse.") + " " if LINUX else
+                                 tr("FUSE-T is required to mount a drive in Finder. ")) +
+                                tr("You can still browse and transfer files."))
+        self.set_connected(self.drive is not None)
+        self.sync_disk()
+        if self.tray:
+            self.update_menu()
+        if self.pages.currentIndex() == 1:
+            self.status.setText(tr("Items in folder: {}").format(self.tree.topLevelItemCount()))
+            if MAC:
+                self.home.setToolTip(tr("Root folder · ") + self.saved["host"])
+        elif self.pages.currentIndex() == 0:
+            self.status.setText(tr("The profile will be saved on successful sign-in."))
+        else:
+            self.status.setText(tr("Select a server or add a new one."))
+        self.reload_servers()
+
 
     def resize_page(self, index):
         if self.isMaximized() or self.isFullScreen():
@@ -112,6 +161,11 @@ class Window(Servers, QWidget):
             QMessageBox.information(self, "FUSE-T", tr("Open https://www.fuse-t.org/ in your browser."))
 
     def recheck(self):
+        if LINUX:
+            ready = linux_mount_available()
+            self.notice.setVisible(not ready)
+            self.status.setText(tr("Ready to mount.") if ready else tr("Install FUSE 3 and check access to /dev/fuse."))
+            return ready
         ready = fuse_t_available()
         self.notice.setVisible(not ready)
         if ready:
@@ -122,7 +176,7 @@ class Window(Servers, QWidget):
 
     def setup_tray(self):
         self.tray = None
-        if sys.platform != "darwin" or not QSystemTrayIcon.isSystemTrayAvailable():
+        if not (MAC or LINUX) or not QSystemTrayIcon.isSystemTrayAvailable():
             return
         pixmap = QPixmap(44, 44)
         pixmap.fill(Qt.transparent)
@@ -138,7 +192,10 @@ class Window(Servers, QWidget):
         pixmap.setDevicePixelRatio(2)
         icon = QIcon(pixmap)
         icon.setIsMask(True)
-        self.tray = QSystemTrayIcon(icon, self)
+        self.tray = QSystemTrayIcon(icon if MAC else self.windowIcon(), self)
+        if LINUX:
+            self.tray.activated.connect(lambda reason: self.show_window()
+                                        if reason == QSystemTrayIcon.Trigger else None)
         self.tray.setToolTip("Hermes Drive")
         self.menu = QMenu(self)
         self.indicator = self.menu.addAction(tr("Not connected"))
@@ -148,7 +205,7 @@ class Window(Servers, QWidget):
         self.menu.addAction(tr("Hermes Servers"), lambda: (self.show_window(), self.show_servers()))
         self.menu.addAction(tr("Settings…"), lambda: (self.show_window(), self.preferences()))
         self.menu.addAction(tr("Mount favorites"), self.mount_favorites)
-        self.finder_action = self.menu.addAction(tr("Show in Finder"), self.open_disk)
+        self.finder_action = self.menu.addAction(tr("Show in Finder") if MAC else tr("Open drive"), self.open_disk)
         self.disk_action = self.menu.addAction(tr("Mount"), self.tray_mount)
         self.menu.addSeparator()
         self.menu.addAction(tr("Quit Hermes Drive"), self.quit_app)
@@ -250,6 +307,7 @@ class Window(Servers, QWidget):
             self.fields["key"].setVisible(index == 1)
             choose.setVisible(index == 1)
 
+        self.change_mode = change_mode
         self.mode.setCurrentIndex(self.saved.get("mode", 0))
         self.mode.currentIndexChanged.connect(change_mode)
         change_mode(self.mode.currentIndex())
@@ -465,7 +523,7 @@ class Window(Servers, QWidget):
     def toggle_mount(self):
         if self.process:
             self.stop_disk(self.current)
-        elif MAC and not self.recheck():
+        elif (MAC or LINUX) and not self.recheck():
             return
         else:
             try:
@@ -477,7 +535,7 @@ class Window(Servers, QWidget):
         QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.abspath(self.target + os.sep)))
 
     def closeEvent(self, event):
-        if self.tray and self.tray.isVisible():
+        if self.tray and self.tray.isVisible() and QSystemTrayIcon.isSystemTrayAvailable():
             event.ignore()
             self.hide()
             if MAC:
@@ -494,6 +552,8 @@ class Window(Servers, QWidget):
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setApplicationName("Hermes Drive")
+    if LINUX:
+        app.setDesktopFileName("hermes-drive")
     window = Window()
     window.show()
     sys.exit(app.exec())

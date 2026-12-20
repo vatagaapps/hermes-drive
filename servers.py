@@ -11,8 +11,8 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem, QHeaderView, QDialog, QDialogButtonBox, QFormLayout,
     QComboBox, QCheckBox, QMessageBox, QInputDialog, QLineEdit, QMenuBar,
 )
-from drive import Drive, fuse_t_available, unmount
-from profiles import AGENT, key_locked, login_item
+from drive import Drive, linux_mount_available, fuse_t_available, unmount
+from profiles import AGENT, LINUX, key_locked, login_item
 from appearance import brand
 
 
@@ -218,12 +218,12 @@ class Servers:
         for code, title in LANGUAGES.items():
             lang.addItem(title, code)
         lang.setCurrentIndex(lang.findData(self.store.language))
-        form.addRow(tr("Language after restart"), lang)
+        form.addRow(tr("Language"), lang)
         manage = btn(tr("Manage servers…"), lambda: (dlg.reject(), self.show_servers()))
         form.addRow(tr("Hermes Servers"), manage)
-        login = QCheckBox(tr("Open Hermes Drive when I log in to macOS"))
+        login = QCheckBox(tr("Open Hermes Drive at login") if LINUX else tr("Open Hermes Drive when I log in to macOS"))
         login.setChecked(AGENT.exists())
-        if sys.platform == "darwin":
+        if LINUX or sys.platform == "darwin":
             form.addRow(login)
         default = QCheckBox(tr("Mount the default server"))
         favorites = QCheckBox(tr("Mount favorite volumes"))
@@ -239,12 +239,13 @@ class Servers:
         form.addRow(buttons)
         if dlg.exec():
             try:
-                if sys.platform == "darwin" and login.isChecked() != AGENT.exists():
+                if (LINUX or sys.platform == "darwin") and login.isChecked() != AGENT.exists():
                     login_item(login.isChecked())
                 self.store.language = lang.currentData()
                 self.store.auto = default.isChecked()
                 self.store.favorites = favorites.isChecked()
                 self.store.save()
+                self.apply_language()
             except OSError as exc:
                 QMessageBox.warning(self, "Hermes Drive", str(exc))
 
@@ -271,7 +272,7 @@ class Servers:
     def next_volume(self):
         if self.future or not self.pending:
             return
-        if not fuse_t_available():
+        if not (linux_mount_available() if LINUX else fuse_t_available()):
             self.pending.clear()
             self.recheck()
             return

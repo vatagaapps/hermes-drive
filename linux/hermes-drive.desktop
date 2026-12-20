@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Hermes Drive
+Comment=Mount remote drives, browse folders, and transfer files
+Exec=hermes-drive
+Icon=hermes-drive
+Terminal=false
+Categories=Network;FileTransfer;
+StartupNotify=true

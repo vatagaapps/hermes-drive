@@ -105,6 +105,12 @@ class Integration(unittest.TestCase):
                     time.sleep(.05)
                 self.assertFalse(window.errors)
                 self.assertEqual(len(window.mounts), 2)
+                from PySide6.QtWidgets import QDialog, QComboBox
+                with patch.object(QDialog, "exec", lambda dialog: (
+                        dialog.findChild(QComboBox).setCurrentIndex(1), QDialog.Accepted)[1]):
+                    window.preferences()
+                self.assertEqual(window.browse_btn.text(), "Подключиться")
+                self.assertEqual(len(window.mounts), 2)
                 for info in window.mounts.values():
                     self.assertTrue(info["ready"])
                     self.assertTrue((Path(info["target"]) / "Документы").is_dir())

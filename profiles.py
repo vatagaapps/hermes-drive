@@ -7,7 +7,22 @@ import sys
 import tempfile
 from uuid import uuid4
 
-AGENT = Path.home() / "Library/LaunchAgents/app.hermesdrive.desktop.plist"
+LINUX = sys.platform.startswith("linux")
+if LINUX:
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    AGENT = config / "autostart/hermes-drive.desktop"
+else:
+    AGENT = Path.home() / "Library/LaunchAgents/app.hermesdrive.desktop.plist"
+
+
+def desktop_arg(value):
+    # Escape both the Desktop Entry string layer and the Exec argument layer.
+    import re
+    if "\n" in value or "\r" in value:
+        raise ValueError("Invalid desktop entry path")
+    value = re.sub(r'(["`$\\])', r'\\\1', value)
+    return '"' + value.replace("\\", "\\\\").replace("%", "%%") + '"'
+
 
 
 def atomic(path, data):
@@ -20,6 +35,12 @@ def atomic(path, data):
 def login_item(enabled):
     if not enabled:
         AGENT.unlink(missing_ok=True)
+        return
+    if LINUX:
+        script = str(Path(__file__).resolve().with_name("main.py"))
+        command = desktop_arg(sys.executable) + " -B " + desktop_arg(script)
+        entry = "[Desktop Entry]\nType=Application\nName=Hermes Drive\nExec=" + command + "\n"
+        atomic(AGENT, entry.encode())
         return
     if getattr(sys, "frozen", False):
         bundle = Path(sys.executable).parents[2]

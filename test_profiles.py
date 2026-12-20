@@ -37,7 +37,7 @@ class Settings(unittest.TestCase):
     def test_login_toggle(self):
         with TemporaryDirectory() as temp:
             path = Path(temp) / "login.plist"
-            with patch.object(profiles, "AGENT", path):
+            with patch.object(profiles, "AGENT", path), patch.object(profiles, "LINUX", False):
                 profiles.login_item(True)
                 self.assertTrue(plistlib.loads(path.read_bytes())["RunAtLoad"])
                 profiles.login_item(False)
@@ -61,7 +61,7 @@ class Settings(unittest.TestCase):
                 w.set_default()
                 self.assertTrue(w.store.servers[w.store.default]["favorite"])
                 w.store.favorites = True
-                with patch("servers.fuse_t_available", return_value=True), patch.object(w, "start_disk") as start:
+                with patch("servers.linux_mount_available", return_value=True), patch("servers.fuse_t_available", return_value=True), patch.object(w, "start_disk") as start:
                     w.enqueue(w.store.startup())
                     start.assert_called_once()
                 w.close()

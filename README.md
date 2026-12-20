@@ -4,17 +4,65 @@ Desktop client for Hermes Agent storage. Mount remote drives, browse folders, an
 
 Manage multiple servers from one window. Choose a default server, mark favorite volumes, and mount them automatically when you start the app. On macOS, your drives stay connected when you close the window.
 
+## Install on Linux
+
+Choose a package for your distribution and CPU. Run `uname -m` to check the architecture. These are preview packages built on macOS. Installation on a Linux desktop still needs validation.
+
+| CPU | Debian 13 (APT) | Fedora (DNF) |
+| --- | --- | --- |
+| x86-64 | `amd64.deb` | `x86_64.rpm` |
+| ARM64 | `arm64.deb` | `aarch64.rpm` |
+
+Each package bundles rclone and uses the distribution's Python 3, PySide6 (6.5 or newer), OpenSSH client, FUSE 3 and desktop utilities. If your distribution does not provide the required packages, use the source installer below.
+
+Download the package and its matching `.sha256` file from the same release. Run the commands from the download directory. Substitute your version and architecture. **Stop if verification fails.** These preview packages have no distribution signing key.
+
+### Debian
+
+```sh
+file=hermes-drive-0.4.0-1.amd64.deb
+sha256sum -c "$file.sha256" && sudo apt install "./$file"
+```
+
+### Fedora
+
+```sh
+file=hermes-drive-0.4.0-1.x86_64.rpm
+sha256sum -c "$file.sha256" && sudo dnf install "./$file"
+```
+
+Launch **Hermes Drive** from the applications menu or run `hermes-drive`. Use **Open drive** to browse a mounted folder in the default file manager. Mounting requires `fusermount3` and access to `/dev/fuse`. Browsing and transfers work without a mount. The tray icon requires a desktop with system tray support. Settings can enable login startup through the XDG autostart directory.
+
+### Per-user installation from source
+
+On an x86-64 or ARM64 desktop, use Python 3.9–3.13 with venv, pip and the Qt runtime libraries for your display server. For example, on Ubuntu 24.04 install the prerequisites with `sudo apt install python3-venv openssh-client fuse3 xdg-utils libxcb-cursor0 libegl1 libgl1 libxkbcommon-x11-0`.
+
+For the project source archive and matching checksum, run the following in the download directory.
+
+```sh
+sha256sum -c hermes-drive-0.4.0.tar.gz.sha256 &&
+  tar -xzf hermes-drive-0.4.0.tar.gz &&
+  cd hermes-drive-0.4.0 &&
+  python3 linux/install.py
+```
+
+From a Git checkout, run `python3 linux/install.py` at the repository root. Run this installer as your normal user. It creates a private virtual environment in `~/.local/lib/hermes-drive`, installs dependencies from PyPI, downloads the checksum-verified rclone binary, and adds a desktop entry. An internet connection is required. Start with `~/.local/bin/hermes-drive`. Disable login startup before uninstalling. The settings and server profiles remain in `~/.hermes-drive`.
+
+### Build Linux packages
+
+With Python 3.9+ and nFPM 2.49.2 on PATH, run `python3 linux/build.py 0.4.0` from the project root. The builder verifies both rclone downloads and writes four packages, a source archive, individual checksums and `SHA256SUMS` to `dist/linux/`. Verify the full set with `cd dist/linux && sha256sum -c SHA256SUMS`.
+
 ## Install on macOS
 
-Packaged builds target **Apple Silicon**. Windows, Linux, and Intel Mac builds are not yet available. The app bundles Python, Qt, and rclone. Install [FUSE-T](https://www.fuse-t.org/) separately for Finder mounting. You can browse and transfer files without it.
+The macOS package targets **Apple Silicon**. Windows and Intel Mac builds are not yet available. The app bundles Python, Qt, and rclone. Install [FUSE-T](https://www.fuse-t.org/) separately for Finder mounting. You can browse and transfer files without it.
 
 1. Open [GitHub Releases](https://github.com/vatagaapps/hermes-drive/releases). If no release is available, [run from source](#run-from-source).
 2. Under **Assets**, download the installer (`.pkg`) or app archive (`.zip`) and its matching `.sha256` file. Keep the original filenames.
-3. **Verify the checksum before opening the download.** For example, for the v0.3.0 installer, run the following in Terminal.
+3. **Verify the checksum before opening the download.** For example, for the v0.4.0 installer, run the following in Terminal.
 
    ```sh
    cd ~/Downloads
-   shasum -a 256 -c Hermes-Drive-v0.3.0-macos-arm64.pkg.sha256
+   shasum -a 256 -c Hermes-Drive-v0.4.0-macos-arm64.pkg.sha256
    ```
 
    Substitute the version you downloaded. For the archive, use `.zip.sha256`. To verify both downloads together, save both files and `SHA256SUMS` in the same folder and run `shasum -a 256 -c SHA256SUMS`. Continue only if each file reports **OK**. If a checksum is missing or fails, download the files again from the same release.
@@ -34,7 +82,7 @@ The current connection option requires SSH access with SFTP enabled.
 
 ## Mount and manage volumes
 
-Click **Mount** to access a volume in Finder. The first local folder defaults to `~/Hermes Drive`. If the volume is missing from Finder’s sidebar, check **Finder → Settings → Sidebar → Connected servers**. Click **‹ Servers** to return to the list without unmounting the drive.
+Click **Mount** to access a volume in your file manager. On macOS, the volume appears in Finder. The first local folder defaults to `~/Hermes Drive`. If the volume is missing from Finder’s sidebar, check **Finder → Settings → Sidebar → Connected servers**. Click **‹ Servers** to return to the list without unmounting the drive.
 
 - Select a server and click **Default** to select it at startup. Click the star in **Favorites** to toggle a favorite. Create separate profiles for multiple folders on one server.
 - In **Settings** (⌘,), enable mounting the default server, favorite volumes, or both. Each profile mounts once. Passwords and key passphrases are requested when needed. Cancel a prompt to skip that profile.
@@ -46,7 +94,7 @@ Profiles and preferences are stored in `~/.hermes-drive/profile.json`. An older 
 
 ## Languages
 
-English is the default for new installations. Choose a language in **Settings**, save, then quit and reopen the app. Closing the window alone keeps the app running.
+English is the default for new installations. Choose a language in **Settings** and click **Save**. The interface updates immediately without disconnecting mounted drives.
 
 The app supports English, Russian, French, German, Brazilian Portuguese, Spanish, Japanese, Simplified Chinese, and Korean. The macOS installer uses English. Native system dialogs may follow the operating system language.
 
@@ -78,7 +126,7 @@ To build on Apple Silicon, install Xcode Command Line Tools and Node.js, then ru
 
 ```sh
 .venv/bin/python -m pip install pyinstaller==6.16.0
-./release-mac.sh v0.3.0
+./release-mac.sh v0.4.0
 ```
 
 The script downloads rclone 1.70.3, checks its SHA-256 digest, runs the tests, and writes the installer, archive, individual checksums, and `SHA256SUMS` to `dist/`. Verify installation and mounting on a clean system before publishing.

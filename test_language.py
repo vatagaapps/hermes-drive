@@ -24,7 +24,8 @@ class Localization(unittest.TestCase):
         for source in Path(__file__).parent.glob("*.py"):
             for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "tr":
-                    texts.add(ast.literal_eval(node.args[0]))
+                    if isinstance(node.args[0], ast.Constant):
+                        texts.add(ast.literal_eval(node.args[0]))
         self.assertGreater(len(texts), 100)
         self.assertEqual(len(language.LANGUAGES), 9)
         for code in language.LANGUAGES:
@@ -57,6 +58,10 @@ class Localization(unittest.TestCase):
                 window = Window()
                 with patch.object(QDialog, "exec", choose):
                     window.preferences()
+                self.assertEqual(language.language, code)
+                self.assertEqual(window.browse_btn.text(), language.tr("Connect"))
+                self.assertEqual(window.servers.headerItem().text(0), language.tr("Server"))
+                self.assertEqual(window.mode.itemText(1), language.tr("Private key file"))
                 window.close()
                 restarted = Window()
                 restarted.show()

@@ -91,7 +91,7 @@
   "Only the local profile will be deleted.": "로컬 프로필만 삭제됩니다.",
   "The profile will be saved on successful sign-in.": "로그인에 성공하면 프로필이 저장됩니다.",
   "Hermes Drive Settings": "Hermes Drive 설정",
-  "Language after restart": "재시작 후 언어",
+  "Language": "언어",
   "Manage servers…": "서버 관리…",
   "Open Hermes Drive when I log in to macOS": "macOS 로그인 시 Hermes Drive 열기",
   "Mount the default server": "기본 서버 마운트",
@@ -126,5 +126,8 @@
   "Enter an absolute path": "절대 경로를 입력하세요.",
   "Choose an empty local folder": "비어 있는 로컬 폴더를 선택하세요.",
   "Verify this fingerprint with the administrator of {}\n\n{}\n\nTrust this key?": "{} 관리자에게 다음 지문을 확인하세요.\n\n{}\n\n이 키를 신뢰할까요?",
-  "Items in folder: {}": "폴더 항목 수: {}"
+  "Items in folder: {}": "폴더 항목 수: {}",
+  "Open Hermes Drive at login": "로그인 시 Hermes Drive 열기",
+  "Install FUSE 3 and check access to /dev/fuse.": "FUSE 3를 설치하고 /dev/fuse 접근 권한을 확인하세요.",
+  "Ready to mount.": "마운트할 준비가 되었습니다."
 }

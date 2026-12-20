@@ -1,0 +1,131 @@
+name: Hermes Drive builds
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Test build tag (vMAJOR.MINOR.PATCH)'
+        default: v0.4.0
+        required: true
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt pyinstaller==6.16.0
+      - run: ./release-mac.sh "$TAG"
+        env:
+          TAG: ${{ inputs.version || github.ref_name }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: |
+            dist/Hermes-Drive-*.pkg
+            dist/Hermes-Drive-*.zip
+            dist/Hermes-Drive-*.sha256
+            dist/SHA256SUMS
+          if-no-files-found: error
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install verified nFPM
+        run: |
+          curl -fsSL --retry 3 https://github.com/goreleaser/nfpm/releases/download/v2.49.2/nfpm_2.49.2_Linux_x86_64.tar.gz -o "$RUNNER_TEMP/nfpm.tar.gz"
+          cd "$RUNNER_TEMP"
+          echo '494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15  nfpm.tar.gz' | sha256sum -c -
+          tar -xzf nfpm.tar.gz nfpm
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Build and verify packages
+        env:
+          TAG: ${{ inputs.version || github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
+          python3 linux/build.py "${TAG#v}"
+          cd dist/linux
+          sha256sum --strict -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/linux/
+          if-no-files-found: error
+  install:
+    needs: linux
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:13', 'fedora:latest']
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+      - name: Install x86-64 package and test the installed app
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -i -v "$PWD:/packages:ro" "$IMAGE" bash -se <<'TEST'
+          cd /packages
+          if command -v apt-get >/dev/null; then
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ./*.amd64.deb
+          else
+            dnf install -y ./*.x86_64.rpm
+          fi
+          cd /usr/lib/hermes-drive
+          export QT_QPA_PLATFORM=offscreen
+          python3 -c 'from main import QApplication, Window; app = QApplication([]); w = Window(); w.show(); app.processEvents(); assert w.pages.currentIndex() == 2; w.close()'
+          ./rclone version
+          TEST
+  verify:
+    needs: [macos, install]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Check all seven downloads and create one checksum list
+        run: |
+          set -euo pipefail
+          mkdir assets
+          for dir in macos-arm64 linux; do
+            (cd "$dir" && sha256sum --strict -c SHA256SUMS)
+            cp "$dir"/*.sha256 assets/
+          done
+          cp macos-arm64/*.{pkg,zip} linux/*.{deb,rpm,tar.gz} assets/
+          cd assets
+          cat *.sha256 > SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 7
+          sha256sum --strict -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: assets/
+  draft:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+      - run: |
+          sha256sum --strict -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Hermes Drive $GITHUB_REF_NAME" --generate-notes \
+            --notes "macOS Apple Silicon and Linux (x86-64 and ARM64). Verify SHA-256 before installation. See the README for installation instructions and signing limitations." \
+            *.pkg *.zip *.rpm *.deb *.tar.gz *.sha256 SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}

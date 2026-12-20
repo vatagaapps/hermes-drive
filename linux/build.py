@@ -18,6 +18,7 @@ os.chdir(ROOT)
 out = ROOT / "dist" / "linux"
 out.mkdir(parents=True, exist_ok=True)
 tools = ROOT / "build/linux-tools"
+tools.mkdir(parents=True, exist_ok=True)
 stage = tempfile.TemporaryDirectory(dir=tools)
 payload(Path(stage.name))
 for item in [Path(stage.name), *Path(stage.name).rglob("*")]:

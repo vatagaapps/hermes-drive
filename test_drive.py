@@ -26,7 +26,7 @@ class Integration(unittest.TestCase):
                     keys.write((root / (name + ".pub")).read_bytes())
             proc = subprocess.Popen([drive.RCLONE, "serve", "sftp", str(server),
                 "--addr", "127.0.0.1:23481", "--user", "demo", "--pass", "demo",
-                "--authorized-keys", str(authorized), "--config", os.devnull, "--cache-dir", tmp])
+                "--authorized-keys", str(authorized), "--config", "", "--cache-dir", tmp])
             try:
                 time.sleep(1)
                 self.assertIsNone(proc.poll())

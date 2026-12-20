@@ -91,7 +91,7 @@ class Drive:
             settings["KEY_USE_AGENT"] = "true"
         self.env = {k:v for k,v in os.environ.items() if not k.upper().startswith("RCLONE_")}
         self.env.update({"RCLONE_CONFIG_HERMES_" + k:v for k,v in settings.items()})
-        self.cmd = [RCLONE, "--config", os.devnull, "--retries", "1", "--low-level-retries", "2", "--contimeout", "10s"]
+        self.cmd = [RCLONE, "--config", "", "--retries", "1", "--low-level-retries", "2", "--contimeout", "10s"]
         self.root = "hermes:" + p["root"].rstrip("/")
         if p["root"] == "/":
             self.root += "/"

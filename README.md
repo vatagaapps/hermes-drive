@@ -4,6 +4,37 @@ Desktop client for Hermes Agent storage. Mount remote drives, browse folders, an
 
 Manage multiple servers from one window. Choose a default server, mark favorite volumes, and mount them automatically when you start the app. On macOS, your drives stay connected when you close the window.
 
+## Install on Windows x64
+
+The Windows build targets 64-bit Windows 10 and 11. Choose the **setup EXE** for a per-user installation with a Start menu shortcut, or the **portable ZIP** to run without installing. Python, Qt and rclone are bundled. Both variants keep preferences in `%USERPROFILE%\.hermes-drive`.
+
+1. Download the Windows asset and its matching `.sha256` file. Use PowerShell in your download folder to verify the checksum before opening it. Replace the example filename with your download.
+
+   ```powershell
+   $file = 'Hermes-Drive-v0.5.0-windows-x64-setup.exe'
+   $expected = ((Get-Content -LiteralPath "$file.sha256" -Raw -ErrorAction Stop) -split '\s+')[0]
+   if ((Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) {
+       throw 'Checksum mismatch. Do not open this download.'
+   }
+   ```
+
+2. Run the installer, or extract the **entire** ZIP and open **Hermes Drive.exe** alongside its `_internal` folder. Builds are not Authenticode-signed. Windows may display a publisher warning.
+3. Enable **OpenSSH Client** under Windows Optional Features if it is missing. Install [WinFsp](https://winfsp.dev/rel/) separately to mount drives in File Explorer. You can browse and transfer files without WinFsp.
+4. Run Hermes Drive as your normal desktop user. Click **Add…**, enter your server details, and choose an unused drive letter such as `H:`. Click **Connect** and then **Mount**. Use **Open drive** to open File Explorer.
+
+Close files and unmount drives before quitting or uninstalling. When a system tray is available, closing the window keeps the app running. Select **Quit Hermes Drive** in the tray menu to exit.
+
+### Build on Windows
+
+Use PowerShell 7, x64 Python 3.12, Inno Setup 6, and OpenSSH Client. From the repository root in an activated virtual environment, run the following commands. The build downloads rclone and verifies its SHA-256 digest.
+
+```powershell
+python -m pip install -r requirements.txt pyinstaller==6.16.0 pillow
+./windows/build.ps1 -Tag v0.5.0
+```
+
+The installer, portable ZIP and checksums are written to `dist/windows/`. On a test machine with WinFsp installed, set `$env:TEST_MOUNT='1'` before building to test mounting with a temporary local server.
+
 ## Install on Linux
 
 Choose a package for your distribution and CPU. Run `uname -m` to check the architecture. These are preview packages built on macOS. Installation on a Linux desktop still needs validation.
@@ -54,7 +85,7 @@ With Python 3.9+ and nFPM 2.49.2 on PATH, run `python3 linux/build.py 0.4.0` fro
 
 ## Install on macOS
 
-The macOS package targets **Apple Silicon**. Windows and Intel Mac builds are not yet available. The app bundles Python, Qt, and rclone. Install [FUSE-T](https://www.fuse-t.org/) separately for Finder mounting. You can browse and transfer files without it.
+The macOS package targets **Apple Silicon**. Intel Mac builds are not yet available. The app bundles Python, Qt, and rclone. Install [FUSE-T](https://www.fuse-t.org/) separately for Finder mounting. You can browse and transfer files without it.
 
 1. Open [GitHub Releases](https://github.com/vatagaapps/hermes-drive/releases). If no release is available, [run from source](#run-from-source).
 2. Under **Assets**, download the installer (`.pkg`) or app archive (`.zip`) and its matching `.sha256` file. Keep the original filenames.

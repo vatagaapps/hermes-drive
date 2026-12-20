@@ -139,5 +139,11 @@
   "Add your first server.": "첫 서버를 추가하세요.",
   "Protocol": "프로토콜",
   "Permanently delete this file?": "이 파일을 영구 삭제하시겠습니까?",
-  "Deleting…": "삭제 중…"
+  "Deleting…": "삭제 중…",
+  "Selected files: {}": "선택한 파일 수: {}",
+  "Open folder": "폴더 열기",
+  "Select all": "모두 선택",
+  "Failed files: {} / {}": "실패한 파일: {} / {}",
+  "Downloaded files: {} / {}": "다운로드한 파일: {} / {}",
+  "Permanently delete {} files?": "파일 {}개를 영구 삭제하시겠습니까?"
 }

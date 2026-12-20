@@ -139,5 +139,11 @@
   "Add your first server.": "Añade tu primer servidor.",
   "Protocol": "Protocolo",
   "Permanently delete this file?": "¿Eliminar este archivo permanentemente?",
-  "Deleting…": "Eliminando…"
+  "Deleting…": "Eliminando…",
+  "Selected files: {}": "Archivos seleccionados: {}",
+  "Open folder": "Abrir carpeta",
+  "Select all": "Seleccionar todo",
+  "Failed files: {} / {}": "Archivos con errores: {} de {}",
+  "Downloaded files: {} / {}": "Archivos descargados: {} de {}",
+  "Permanently delete {} files?": "¿Eliminar {} archivos permanentemente?"
 }

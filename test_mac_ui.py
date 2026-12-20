@@ -115,3 +115,74 @@ class CloudWindow(unittest.TestCase):
                 w.delete_file()
                 drive.delete.assert_called_once_with(["file"])
             w.close()
+
+    def test_multi_selection_and_menu(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock, call
+        from main import QApplication, Window
+        from PySide6.QtWidgets import QMessageBox, QFileDialog
+        from PySide6.QtTest import QTest
+        from PySide6.QtCore import Qt
+
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp, patch("main.PROFILE", Path(tmp)/"profile"), patch.object(Window, "setup_tray"):
+            w = Window()
+            w.show()
+            w.saved = dict(name="Example", root="/", cloud=True)
+            w.drive = Mock()
+            w.drive.remote.side_effect = lambda parts: "/".join(parts)
+            w.pages.setCurrentIndex(1)
+            w.sync_disk()
+            w.display([], [dict(Name=name, IsDir=name=="folder", Size=1, ModTime="")
+                           for name in ("folder", "a", "b", "c")])
+            app.processEvents()
+            tree = w.tree
+            def point(i):
+                return tree.visualItemRect(tree.topLevelItem(i)).center()
+            QTest.mouseClick(tree.viewport(), Qt.LeftButton, Qt.NoModifier, point(1))
+            QTest.mouseClick(tree.viewport(), Qt.LeftButton, Qt.ShiftModifier, point(3))
+            self.assertEqual(set(w.selected_files()), {"a","b","c"})
+            QTest.mouseClick(tree.viewport(), Qt.LeftButton, Qt.ControlModifier, point(2))
+            self.assertEqual(set(w.selected_files()), {"a","c"})
+            from PySide6.QtCore import QTimer
+            seen = []
+            def inspect_menu():
+                menu = app.activePopupWidget()
+                if menu:
+                    seen.append(menu.actions())
+                    menu.close()
+            timer = QTimer(w)
+            timer.timeout.connect(inspect_menu)
+            timer.start(10)
+            QTest.mouseClick(tree.viewport(), Qt.RightButton, Qt.NoModifier, point(1))
+            tree.customContextMenuRequested.emit(point(1))
+            self.assertIn(w.download_btn, seen[-1])
+            self.assertEqual(set(w.selected_files()), {"a","c"})
+            tree.customContextMenuRequested.emit(point(2))
+            timer.stop()
+            self.assertEqual(w.selected_files(), ["b"])
+            QTest.keyClick(tree, Qt.Key_A, Qt.ControlModifier)
+            self.assertEqual(set(w.selected_files()), {"a","b","c"})
+            w.job = lambda title, work, done, *args: done(work())
+            w.refresh = Mock()
+            (Path(tmp)/"a").write_text("keep")
+            with patch.object(QFileDialog, "getExistingDirectory", return_value=tmp), patch.object(QMessageBox, "exec") as warning:
+                w.download()
+                warning.assert_called_once()
+                self.assertEqual((Path(tmp)/"a").read_text(), "keep")
+                self.assertEqual(w.drive.transfer.call_count, 2)
+                w.drive.transfer.assert_has_calls([call([n],str(Path(tmp)/n),False) for n in ("b","c")], any_order=True)
+            with patch.object(QMessageBox, "exec", lambda box: box.button(QMessageBox.Cancel).click()):
+                w.delete_file()
+                w.drive.delete.assert_not_called()
+            with patch.object(QMessageBox, "exec", lambda box: next(b for b in box.buttons() if box.buttonRole(b) == QMessageBox.DestructiveRole).click()):
+                w.delete_file()
+                self.assertEqual(w.drive.delete.call_count, 3)
+                w.drive.delete.assert_has_calls([call([n]) for n in "abc"], any_order=True)
+                w.refresh.assert_called_once()
+            w.drive.transfer.reset_mock()
+            with patch.object(QFileDialog, "getOpenFileNames", return_value=(["/tmp/x", "/tmp/y"], "")):
+                w.upload()
+                self.assertEqual(w.drive.transfer.call_count, 2)
+                w.drive.transfer.assert_has_calls([call(["x"], "/tmp/x", True), call(["y"], "/tmp/y", True)])
+            w.close()

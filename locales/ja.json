@@ -139,5 +139,11 @@
   "Add your first server.": "最初のサーバーを追加してください。",
   "Protocol": "プロトコル",
   "Permanently delete this file?": "このファイルを完全に削除しますか？",
-  "Deleting…": "削除中…"
+  "Deleting…": "削除中…",
+  "Selected files: {}": "選択したファイル数：{}",
+  "Open folder": "フォルダを開く",
+  "Select all": "すべて選択",
+  "Failed files: {} / {}": "失敗したファイル：{} / {}",
+  "Downloaded files: {} / {}": "ダウンロード済み：{} / {}",
+  "Permanently delete {} files?": "{} 個のファイルを完全に削除しますか？"
 }

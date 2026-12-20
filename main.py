@@ -395,12 +395,43 @@ class Window(Servers, QWidget):
         upload.setObjectName("primary")
         actions.addWidget(upload)
 
+    def selected_files(self):
+        return [item.text(0) for item in self.tree.selectedItems() if not item.data(0, Qt.UserRole)]
+
     def update_download(self):
-        selected = self.tree.selectedItems()
-        file_selected = bool(selected and not selected[0].data(0, Qt.UserRole))
-        self.download_btn.setEnabled(file_selected)
+        count = len(self.selected_files())
+        self.download_btn.setEnabled(bool(count))
         if MAC:
-            self.delete_file_btn.setEnabled(bool(file_selected and self.saved.get("cloud")))
+            self.delete_file_btn.setEnabled(bool(count and self.saved.get("cloud")))
+            if not self.future and self.pages.currentIndex() == 1:
+                self.status.setText(tr("Selected files: {}").format(count) if count else
+                                    tr("Items in folder: {}").format(self.tree.topLevelItemCount()))
+
+    def file_menu(self, point):
+        if self.future or not self.drive:
+            return
+        item = self.tree.itemAt(point)
+        if item is None:
+            self.tree.clearSelection()
+        elif not item.isSelected():
+            self.tree.clearSelection()
+            self.tree.setCurrentItem(item)
+            item.setSelected(True)
+        menu = QMenu(self.tree)
+        if item and item.data(0, Qt.UserRole):
+            menu.addAction(tr("Open folder"), lambda: self.activate(item, 0))
+        if self.selected_files():
+            menu.addAction(self.download_btn)
+            if self.saved.get("cloud"):
+                menu.addAction(self.delete_file_btn)
+        if menu.actions():
+            menu.addSeparator()
+        menu.addAction(tr("Upload…"), self.upload)
+        menu.addAction(tr("Refresh"), lambda: self.refresh())
+        menu.addSeparator()
+        menu.addAction(tr("Select all"), self.tree.selectAll).setEnabled(self.tree.topLevelItemCount() > 0)
+        menu.exec(self.tree.viewport().mapToGlobal(point))
+        menu.deleteLater()
 
     def set_connected(self, connected):
         self.connection.setText(tr("●  SSH connected") if connected else tr("●  Not connected"))
@@ -526,45 +557,91 @@ class Window(Servers, QWidget):
         else:
             self.download()
 
+    def file_batch(self, message, entries, operation, *, refresh=True):
+        def work():
+            errors = []
+            for entry in entries:
+                try:
+                    operation(entry)
+                except Exception as exc:
+                    errors.append(f"{entry}: {exc}")
+            return errors
+
+        def completed(errors):
+            if errors:
+                box = QMessageBox(self)
+                box.setWindowTitle("Hermes Drive")
+                box.setTextFormat(Qt.PlainText)
+                box.setIcon(QMessageBox.Warning)
+                box.setText(tr("Failed files: {} / {}").format(len(errors), len(entries)))
+                box.setDetailedText("\n".join(errors))
+                box.exec()
+            if refresh:
+                self.refresh()
+            else:
+                self.status.setText(tr("Downloaded files: {} / {}").format(len(entries)-len(errors), len(entries)))
+
+        self.job(message, work, completed)
+
     def delete_file(self):
-        item = self.tree.currentItem()
-        if (self.future or not self.drive or not self.saved.get("cloud") or not item
-                or not item.isSelected() or item.data(0, Qt.UserRole)):
+        names = self.selected_files()
+        if self.future or not self.drive or not self.saved.get("cloud") or not names:
             return
-        drive = self.drive
-        parts = self.parts + [item.text(0)]
+        drive, folder = self.drive, self.parts.copy()
         prompt = QMessageBox(self)
         prompt.setWindowTitle(tr("Delete"))
         prompt.setIcon(QMessageBox.Warning)
         prompt.setTextFormat(Qt.PlainText)
-        prompt.setText(tr("Permanently delete this file?"))
-        prompt.setInformativeText(self.server_title() + "\n" + drive.remote(parts))
+        prompt.setText(tr("Permanently delete this file?") if len(names) == 1 else
+                       tr("Permanently delete {} files?").format(len(names)))
+        paths = [drive.remote(folder + [name]) for name in names]
+        prompt.setInformativeText(self.server_title() + "\n" + "\n".join(paths[:5]) +
+                                  ("\n…" if len(paths) > 5 else ""))
+        if len(paths) > 5:
+            prompt.setDetailedText("\n".join(paths))
         prompt.setStandardButtons(QMessageBox.Cancel)
         remove = prompt.addButton(tr("Delete"), QMessageBox.DestructiveRole)
         prompt.setDefaultButton(QMessageBox.Cancel)
         prompt.exec()
-        if prompt.clickedButton() == remove and self.drive is drive and not self.future:
-            self.job(tr("Deleting…"), lambda: drive.delete(parts), lambda _: self.refresh())
+        if prompt.clickedButton() == remove and self.drive is drive and not self.future and self.parts == folder:
+            self.file_batch(tr("Deleting…"), names, lambda name: drive.delete(folder + [name]))
 
     def download(self):
-        item = self.tree.currentItem()
-        if not item or item.data(0, Qt.UserRole):
+        names = self.selected_files()
+        if not names:
             self.status.setText(tr("Select a file to download"))
             return
-        name = item.text(0)
+        drive, folder = self.drive, self.parts.copy()
+        if len(names) > 1:
+            destination = QFileDialog.getExistingDirectory(self, tr("Download"))
+            if not destination:
+                return
+
+            def save(name):
+                if not name or name in (".", "..") or Path(name).name != name:
+                    raise ValueError(tr("Invalid filename"))
+                path = Path(destination) / name
+                if os.path.lexists(path):
+                    raise FileExistsError(tr("File already exists. Choose another name."))
+                drive.transfer(folder + [name], str(path), False)
+
+            self.file_batch(tr("Downloading…"), names, save, refresh=False)
+            return
+        name = names[0]
         path = QFileDialog.getSaveFileName(self, tr("Save as"), Path(name).name)[0]
         if path:
             if os.path.lexists(path):
                 self.status.setText(tr("File already exists. Choose another name."))
                 return
-            self.job(tr("Downloading…"), lambda: self.drive.transfer(self.parts + [name], path, False),
+            self.job(tr("Downloading…"), lambda: drive.transfer(folder + [name], path, False),
                      lambda _: self.status.setText(tr("Saved · ") + path))
 
     def upload(self):
-        path = QFileDialog.getOpenFileName(self, tr("Upload file"))[0]
-        if path:
-            self.job(tr("Uploading…"), lambda: self.drive.transfer(self.parts + [Path(path).name], path, True),
-                     lambda _: self.refresh())
+        paths = QFileDialog.getOpenFileNames(self, tr("Upload file"))[0]
+        if paths:
+            drive, folder = self.drive, self.parts.copy()
+            self.file_batch(tr("Uploading…"), paths,
+                            lambda path: drive.transfer(folder + [Path(path).name], path, True))
 
     def toggle_mount(self):
         if self.saved.get("cloud"):

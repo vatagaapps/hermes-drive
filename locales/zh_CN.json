@@ -139,5 +139,11 @@
   "Add your first server.": "添加第一台服务器。",
   "Protocol": "协议",
   "Permanently delete this file?": "永久删除此文件？",
-  "Deleting…": "正在删除…"
+  "Deleting…": "正在删除…",
+  "Selected files: {}": "已选择文件：{}",
+  "Open folder": "打开文件夹",
+  "Select all": "全选",
+  "Failed files: {} / {}": "失败文件：{} / {}",
+  "Downloaded files: {} / {}": "已下载文件：{} / {}",
+  "Permanently delete {} files?": "永久删除 {} 个文件？"
 }

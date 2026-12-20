@@ -39,7 +39,7 @@ The installer, portable ZIP and checksums are written to `dist/windows/`. On a t
 
 Choose a package for your distribution and CPU. Run `uname -m` to check the architecture. GitHub Actions builds the Linux packages. Interactive desktop mounting still needs validation.
 
-| CPU | Debian 13 (APT) | Red Hat Enterprise Linux (DNF, preview) |
+| CPU | Debian 13 (APT) | RHEL (DNF, preview) |
 | --- | --- | --- |
 | x86-64 | `amd64.deb` | `x86_64.rpm` |
 | ARM64 | `arm64.deb` | `aarch64.rpm` |
@@ -55,7 +55,7 @@ file=hermes-drive-0.5.0-1.amd64.deb
 sha256sum -c "$file.sha256" && sudo apt install "./$file"
 ```
 
-### Red Hat Enterprise Linux (RPM preview)
+### RHEL (RPM preview)
 
 Installation on RHEL has not been verified. Check that your enabled repositories provide Python 3.9 or later, `python3-pyside6` 6.5 or later, `openssh-clients`, `fuse3`, and `xdg-utils`. If DNF cannot resolve these dependencies, use the [source installer](#per-user-installation-from-source).
 

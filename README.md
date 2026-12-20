@@ -37,9 +37,9 @@ The installer, portable ZIP and checksums are written to `dist/windows/`. On a t
 
 ## Install on Linux
 
-Choose a package for your distribution and CPU. Run `uname -m` to check the architecture. These are preview packages built on macOS. Installation on a Linux desktop still needs validation.
+Choose a package for your distribution and CPU. Run `uname -m` to check the architecture. GitHub Actions builds the Linux packages. Interactive desktop mounting still needs validation.
 
-| CPU | Debian 13 (APT) | Fedora (DNF) |
+| CPU | Debian 13 (APT) | Red Hat Enterprise Linux (DNF, preview) |
 | --- | --- | --- |
 | x86-64 | `amd64.deb` | `x86_64.rpm` |
 | ARM64 | `arm64.deb` | `aarch64.rpm` |
@@ -51,14 +51,16 @@ Download the package and its matching `.sha256` file from the same release. Run 
 ### Debian
 
 ```sh
-file=hermes-drive-0.4.0-1.amd64.deb
+file=hermes-drive-0.5.0-1.amd64.deb
 sha256sum -c "$file.sha256" && sudo apt install "./$file"
 ```
 
-### Fedora
+### Red Hat Enterprise Linux (RPM preview)
+
+Installation on RHEL has not been verified. Check that your enabled repositories provide Python 3.9 or later, `python3-pyside6` 6.5 or later, `openssh-clients`, `fuse3`, and `xdg-utils`. If DNF cannot resolve these dependencies, use the [source installer](#per-user-installation-from-source).
 
 ```sh
-file=hermes-drive-0.4.0-1.x86_64.rpm
+file=hermes-drive-0.5.0-1.x86_64.rpm
 sha256sum -c "$file.sha256" && sudo dnf install "./$file"
 ```
 
@@ -71,9 +73,9 @@ On an x86-64 or ARM64 desktop, use Python 3.9–3.13 with venv, pip and the Qt r
 For the project source archive and matching checksum, run the following in the download directory.
 
 ```sh
-sha256sum -c hermes-drive-0.4.0.tar.gz.sha256 &&
-  tar -xzf hermes-drive-0.4.0.tar.gz &&
-  cd hermes-drive-0.4.0 &&
+sha256sum -c hermes-drive-0.5.0.tar.gz.sha256 &&
+  tar -xzf hermes-drive-0.5.0.tar.gz &&
+  cd hermes-drive-0.5.0 &&
   python3 linux/install.py
 ```
 
@@ -81,7 +83,7 @@ From a Git checkout, run `python3 linux/install.py` at the repository root. Run 
 
 ### Build Linux packages
 
-With Python 3.9+ and nFPM 2.49.2 on PATH, run `python3 linux/build.py 0.4.0` from the project root. The builder verifies both rclone downloads and writes four packages, a source archive, individual checksums and `SHA256SUMS` to `dist/linux/`. Verify the full set with `cd dist/linux && sha256sum -c SHA256SUMS`.
+With Python 3.9+ and nFPM 2.49.2 on PATH, run `python3 linux/build.py 0.5.0` from the project root. The builder verifies both rclone downloads and writes four packages, a source archive, individual checksums and `SHA256SUMS` to `dist/linux/`. Verify the full set with `cd dist/linux && sha256sum -c SHA256SUMS`.
 
 ## Install on macOS
 
@@ -89,11 +91,11 @@ The macOS package targets **Apple Silicon**. Intel Mac builds are not yet availa
 
 1. Open [GitHub Releases](https://github.com/vatagaapps/hermes-drive/releases). If no release is available, [run from source](#run-from-source).
 2. Under **Assets**, download the installer (`.pkg`) or app archive (`.zip`) and its matching `.sha256` file. Keep the original filenames.
-3. **Verify the checksum before opening the download.** For example, for the v0.4.0 installer, run the following in Terminal.
+3. **Verify the checksum before opening the download.** For example, for the v0.5.0 installer, run the following in Terminal.
 
    ```sh
    cd ~/Downloads
-   shasum -a 256 -c Hermes-Drive-v0.4.0-macos-arm64.pkg.sha256
+   shasum -a 256 -c Hermes-Drive-v0.5.0-macos-arm64.pkg.sha256
    ```
 
    Substitute the version you downloaded. For the archive, use `.zip.sha256`. To verify both downloads together, save both files and `SHA256SUMS` in the same folder and run `shasum -a 256 -c SHA256SUMS`. Continue only if each file reports **OK**. If a checksum is missing or fails, download the files again from the same release.
@@ -157,7 +159,7 @@ To build on Apple Silicon, install Xcode Command Line Tools and Node.js, then ru
 
 ```sh
 .venv/bin/python -m pip install pyinstaller==6.16.0
-./release-mac.sh v0.4.0
+./release-mac.sh v0.5.0
 ```
 
 The script downloads rclone 1.70.3, checks its SHA-256 digest, runs the tests, and writes the installer, archive, individual checksums, and `SHA256SUMS` to `dist/`. Verify installation and mounting on a clean system before publishing.

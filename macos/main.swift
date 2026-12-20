@@ -56,7 +56,7 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
                           backing:.buffered, defer:false)
     let table = FileTable(), search = NSSearchField(), status = NSTextField(labelWithString:"")
     let spinner = NSProgressIndicator()
-    let tray = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
+    lazy var tray = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
     var strings = [String:String](), language = "", state = Object()
     var servers = [Object](), files = [Object](), rows = [Object]()
     var history = [[String]](), position = -1
@@ -119,7 +119,20 @@ class Client:NSObject, NSApplicationDelegate, NSWindowDelegate, NSTableViewDataS
             spinner.centerYAnchor.constraint(equalTo:status.centerYAnchor),
             spinner.trailingAnchor.constraint(equalTo:content.trailingAnchor,constant:-12)
         ])
-        tray.button?.image = symbol("externaldrive.fill")
+        let mark = NSImage(size: NSSize(width:20, height:20), flipped:true) { _ in
+            NSColor.black.setFill()
+            for x:CGFloat in [3,14] {
+                NSBezierPath(roundedRect:NSRect(x:x,y:1,width:3,height:12),xRadius:1,yRadius:1).fill()
+            }
+            NSBezierPath(rect:NSRect(x:5,y:5.5,width:10,height:3)).fill()
+            NSBezierPath(roundedRect:NSRect(x:2,y:15,width:16,height:3),xRadius:1.5,yRadius:1.5).fill()
+            return true
+        }
+        mark.isTemplate = true
+        tray.button?.image = mark
+        tray.button?.toolTip = "Hermes Drive"
+        tray.button?.setAccessibilityLabel("Hermes Drive")
+        tray.isVisible = true
         show()
         Timer.scheduledTimer(timeInterval:3,target:self,selector:#selector(checkVolumes),userInfo:nil,repeats:true)
         call("state") { r in

@@ -31,6 +31,16 @@ enum SingleInstance {
         let ownPID = ProcessInfo.processInfo.processIdentifier
         if let old = NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
             .first(where: { $0.processIdentifier != ownPID && $0.isFinishedLaunching && !$0.isTerminated }) {
+            // A menu-bar-only instance has no window to activate. Send the
+            // normal Launch Services reopen event to that exact app bundle.
+            if let bundle = old.bundleURL, FileManager.default.fileExists(atPath: bundle.path) {
+                let reopenApp = Process()
+                reopenApp.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+                reopenApp.arguments = ["-a", bundle.path]
+                try reopenApp.run()
+                reopenApp.waitUntilExit()
+                if reopenApp.terminationStatus == 0 { return false }
+            }
             old.activate(options: [.activateAllWindows])
             return false
         }

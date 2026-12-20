@@ -1,3 +1,5 @@
 #!/bin/zsh
-cd "${0:A:h}" || exit 1
-exec .venv/bin/python main.py
+set -eu
+cd "${0:A:h}"
+./build-mac.sh
+open "dist/Hermes Drive.app"

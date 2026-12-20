@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>app.hermesdrive.desktop</string>
+<key>CFBundleExecutable</key><string>Hermes Drive</string>
+<key>CFBundleName</key><string>Hermes Drive</string>
+<key>CFBundleIconFile</key><string>Hermes.icns</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>0.6.0</string>
+<key>CFBundleShortVersionString</key><string>0.6.0</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+</dict></plist>

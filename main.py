@@ -5,6 +5,11 @@ import os
 from pathlib import Path
 import sys
 
+if __name__ == "__main__" and sys.platform == "darwin":
+    # Keep the source entry point consistent with the packaged macOS app.
+    launcher = Path(__file__).resolve().with_name("Hermes Drive.command")
+    os.execv("/bin/zsh", ["/bin/zsh", str(launcher)])
+
 from PySide6.QtCore import Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (

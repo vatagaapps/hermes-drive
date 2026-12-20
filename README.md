@@ -87,7 +87,7 @@ With Python 3.9+ and nFPM 2.49.2 on PATH, run `python3 linux/build.py 0.5.0` fro
 
 ## Install on macOS
 
-The macOS package targets **Apple Silicon**. Intel Mac builds are not yet available. The app bundles Python, Qt, and rclone. Install [FUSE-T](https://www.fuse-t.org/) separately for Finder mounting. You can browse and transfer files without it.
+The macOS client targets **Apple Silicon with macOS 13 or later**. Its Swift and AppKit interface uses native windows, menus, file dialogs and SF Symbols. A bundled Python helper handles connections, Keychain access and rclone over private pipes. Only the Linux and Windows clients use Qt. Install [FUSE-T](https://www.fuse-t.org/) separately for Finder mounting. You can browse and transfer files without it.
 
 1. Open [GitHub Releases](https://github.com/vatagaapps/hermes-drive/releases). If no release is available, [run from source](#run-from-source).
 2. Under **Assets**, download the installer (`.pkg`) or app archive (`.zip`) and its matching `.sha256` file. Keep the original filenames.
@@ -105,7 +105,13 @@ The checksums verify that the files match the release assets. They do not authen
 
 ## Connect a server
 
-The current connection option requires SSH access with SFTP enabled.
+### Hermes Cloud on macOS
+
+Choose **+ → Hermes Cloud**, authorize Nous Portal in your default browser, choose an agent and confirm file access. The first connection may require a second browser approval for the selected machine. Saved cloud profiles use macOS Keychain for the agent session. Removing a profile also removes its saved session. Cloud files are available inside the client, with a 16 MiB per-file transfer limit. Finder mounting is currently available for SSH profiles only.
+
+### SSH
+
+The server must allow SSH access with SFTP enabled.
 
 1. In **Hermes Servers**, click **Add…** and enter a name, host, port, and username.
 2. Choose **Private key file**, **SSH agent**, or **Password**. For a private key, select a file such as `~/.ssh/id_ed25519` without the `.pub` suffix. Enter its passphrase if prompted.
@@ -120,7 +126,7 @@ Click **Mount** to access a volume in your file manager. On macOS, the volume ap
 - Select a server and click **Default** to select it at startup. Click the star in **Favorites** to toggle a favorite. Create separate profiles for multiple folders on one server.
 - In **Settings** (⌘,), enable mounting the default server, favorite volumes, or both. Each profile mounts once. Passwords and key passphrases are requested when needed. Cancel a prompt to skip that profile.
 - To start at login, move the app to Applications and enable **Open Hermes Drive when I log in to macOS**. This manages `~/Library/LaunchAgents/app.hermesdrive.desktop.plist`.
-- The red close button and ⌘W hide the window and Dock icon. Use **H → Open Hermes Drive** in the menu bar to return.
+- The red close button and ⌘W hide the window and Dock icon. Use the drive icon and **Open Hermes Drive** in the menu bar to return.
 - Close files and wait for writes to finish before choosing **Unmount**. Unmount a volume before editing or removing its profile. Unmount all volumes before quitting.
 
 Profiles and preferences are stored in `~/.hermes-drive/profile.json`. An older single-server profile becomes the default. The app does not monitor the rclone write queue. Unsaved changes may be lost if the connection drops.
@@ -135,7 +141,17 @@ The app supports English, Russian, French, German, Brazilian Portuguese, Spanish
 
 Install Python 3.9–3.12, OpenSSH with `ssh-keyscan`, and rclone on your PATH. Mounting requires FUSE-T on macOS, FUSE 3 on Linux, or WinFsp on Windows. Development and mounting tests currently focus on macOS Apple Silicon.
 
-### macOS and Linux
+### macOS
+
+Install Xcode Command Line Tools. Place the verified Apple Silicon rclone binary at `.venv/bin/rclone`. The launcher compiles Swift, packages the helper and opens the application.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install pyinstaller==6.16.0
+./Hermes\ Drive.command
+```
+
+### Linux
 
 ```sh
 python3 -m venv .venv
@@ -155,7 +171,7 @@ py -3.12 -m venv .venv
 
 Run `.venv/bin/python -m unittest` to test the app, including file transfers against a temporary local server on `127.0.0.1:23481`. Run `node installer/test.js` to check installer behavior. For the optional Finder and mounting tests, install FUSE-T and Xcode Command Line Tools, then run `TEST_MOUNT=1 TEST_FINDER=1 .venv/bin/python -m unittest`.
 
-To build on Apple Silicon, install Xcode Command Line Tools and Node.js, then run these commands from the project root with the virtual environment above.
+To build on Apple Silicon, install Xcode Command Line Tools and Node.js. Install the Qt test dependencies with `.venv/bin/python -m pip install -r requirements.txt`, then run these commands from the project root with the virtual environment above.
 
 ```sh
 .venv/bin/python -m pip install pyinstaller==6.16.0

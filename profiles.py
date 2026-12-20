@@ -43,7 +43,7 @@ def login_item(enabled):
         atomic(AGENT, entry.encode())
         return
     if getattr(sys, "frozen", False):
-        bundle = Path(sys.executable).parents[2]
+        bundle = next(p for p in Path(sys.executable).parents if p.suffix == ".app")
         args = ["/usr/bin/open", str(bundle)]
     else:
         args = [sys.executable, str(Path(__file__).with_name("main.py").absolute())]

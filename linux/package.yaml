@@ -2,6 +2,7 @@ name: hermes-drive
 arch: ${ARCH}
 platform: linux
 version: ${VERSION}
+version_schema: none
 release: "1"
 maintainer: Hermes Drive contributors <240314407+vatagaapps@users.noreply.github.com>
 homepage: https://github.com/vatagaapps/hermes-drive

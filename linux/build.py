@@ -11,11 +11,14 @@ import tarfile
 
 from runtime import DIGESTS, ROOT, payload, rclone
 
-version = sys.argv[1] if len(sys.argv) == 2 else "0.4.0"
-if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-    raise SystemExit("Expected MAJOR.MINOR.PATCH")
+version = sys.argv[1] if len(sys.argv) == 2 else "0.6.0-rc.17"
+if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[1-9][0-9]*)?", version):
+    raise SystemExit("Expected MAJOR.MINOR.PATCH[-rc.N]")
+package_version = version.replace("-rc.", "~rc.")
 os.chdir(ROOT)
 out = ROOT / "dist" / "linux"
+if "-rc." in version:
+    out = out / version
 out.mkdir(parents=True, exist_ok=True)
 tools = ROOT / "build/linux-tools"
 tools.mkdir(parents=True, exist_ok=True)
@@ -27,13 +30,13 @@ assets = []
 for arch in DIGESTS:
     rclone(arch, tools, tools / arch)
     config = tools / (arch + ".yaml")
-    config.write_text(Template((ROOT / "linux/package.yaml").read_text()).substitute(ARCH=arch, VERSION=version, STAGE=stage.name))
+    config.write_text(Template((ROOT / "linux/package.yaml").read_text()).substitute(ARCH=arch, VERSION=package_version, STAGE=stage.name))
     for kind in ("deb", "rpm"):
         cpu = {"amd64": "x86_64", "arm64": "aarch64"}[arch] if kind == "rpm" else arch
         asset = out / f"hermes-drive-{version}-1.{cpu}.{kind}"
         subprocess.run(["nfpm", "package", "--config", str(config),
                         "--packager", kind, "--target", str(asset)],
-                       check=True, env=dict(os.environ, VERSION=version, ARCH=arch))
+                       check=True, env=dict(os.environ, VERSION=package_version, ARCH=arch))
         assets.append(asset)
 stage.cleanup()
 base = f"hermes-drive-{version}"

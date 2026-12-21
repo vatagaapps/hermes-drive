@@ -4,7 +4,8 @@ import json
 import posixpath
 import secrets
 from urllib.error import HTTPError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPCookieProcessor
 from urllib.request import Request, build_opener
 
 from language import tr
@@ -17,6 +18,9 @@ class Cloud:
     def __init__(self, origin, *, restore=False):
         if not origin or origin != agent_origin(origin):
             raise ValueError(tr("Operation failed"))
+        self._initialize(origin, restore)
+
+    def _initialize(self, origin, restore=False):
         self.restore = restore
         self.credentials = {}
         self.storage_error = None
@@ -29,7 +33,7 @@ class Cloud:
         self.token = None
 
     def store_session(self, value=None):
-        from mac_keychain import session
+        from session_store import session
         return session(self.agent, value)
 
     def remember(self, result):
@@ -61,7 +65,11 @@ class Cloud:
 
     def connect(self):
         if self.restore:
-            self.credentials = self.store_session() or {}
+            try:
+                self.credentials = self.store_session() or {}
+            except (OSError, ValueError) as exc:
+                self.storage_error = exc
+                self.credentials = {}
             self.token = self.credentials.get("access_token")
         if not self.token:
             self.renew()
@@ -91,9 +99,12 @@ class Cloud:
         if reply.get("ok") is not True:
             raise RuntimeError(tr("Operation failed"))
 
-    def request(self, path=None, upload=None, download=False, delete=False, mkdir=False, recursive=False):
+    def authorize(self, headers):
         if not self.token:
             raise RuntimeError(tr("Connection canceled"))
+        headers["Authorization"] = "Bearer " + self.token
+
+    def request(self, path=None, upload=None, download=False, delete=False, mkdir=False, recursive=False):
         url = self.agent + "api/files"
         headers = {}
         body = None
@@ -118,13 +129,13 @@ class Cloud:
             url += ("/download?" if download else "?") + urlencode({"path": path})
 
         def send():
-            headers["Authorization"] = "Bearer " + self.token
+            self.authorize(headers)
             return self.opener.open(Request(url, body, headers, method="DELETE" if delete else None), timeout=60)
 
         try:
             response = send()
         except HTTPError as exc:
-            if exc.code != 401:
+            if exc.code != 401 or not self.token:
                 raise
             refreshed = self.renew()
             # Never repeat a write across an interactive change of account.
@@ -173,3 +184,53 @@ class Cloud:
             data = self.request(remote, download=True)
             with open(path, "xb") as dest:
                 dest.write(data)
+
+
+def dashboard_origin(value):
+    url = urlsplit(value.strip())
+    if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None
+            or url.path not in ("", "/") or url.query or url.fragment or url.port == 0
+            or any(c.isspace() or c in "\\%" for c in url.netloc)):
+        raise ValueError(tr("Check the host and port"))
+    return f"{url.scheme}://{url.netloc.lower()}/"
+
+
+class Dashboard(Cloud):
+    """Password login with a cookie jar isolated to this connection."""
+
+    def __init__(self, origin, user, password):
+        self._initialize(dashboard_origin(origin))
+        self.user = user
+        self.password = password
+        self.cookies = HTTPCookieProcessor()
+        self.opener = build_opener(NoRedirect, self.cookies)
+
+    def close(self):
+        self.password = None
+        self.cookies.cookiejar.clear()
+        super().close()
+
+    def authorize(self, headers):
+        headers["Origin"] = self.agent.rstrip("/")
+
+    def connect(self):
+        try:
+            with self.opener.open(self.agent + "api/auth/providers", timeout=20) as response:
+                providers = [p["name"] for p in json.load(response)["providers"] if p.get("supports_password")]
+            if len(providers) != 1:
+                raise ValueError("Expected one password provider on " + self.agent)
+            payload = dict(provider=providers[0], username=self.user, password=self.password)
+            headers = {"Content-Type": "application/json"}
+            self.authorize(headers)
+            req = Request(self.agent + "auth/password-login", json.dumps(payload).encode(), headers)
+            with self.opener.open(req, timeout=20) as response:
+                if json.load(response).get("ok") is not True or not len(self.cookies.cookiejar):
+                    raise RuntimeError(tr("Operation failed"))
+            reply = self.request()
+            self.root = reply["path"]
+            return self.rows(reply)
+        except Exception:
+            self.close()
+            raise
+        finally:
+            self.password = None

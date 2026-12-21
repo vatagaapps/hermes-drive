@@ -37,6 +37,15 @@ def button(label, action):
     return b
 
 
+class FileItem(QTreeWidgetItem):
+    def __lt__(self, other):
+        column = self.treeWidget().sortColumn()
+        if self.data(0, Qt.UserRole) != other.data(0, Qt.UserRole):
+            ascending = self.treeWidget().header().sortIndicatorOrder() == Qt.AscendingOrder
+            return self.data(0, Qt.UserRole) == ascending
+        return self.data(column, Qt.UserRole + 1) < other.data(column, Qt.UserRole + 1)
+
+
 class Window(Servers, QWidget):
     def __init__(self):
         super().__init__()
@@ -375,10 +384,20 @@ class Window(Servers, QWidget):
         self.location = QLabel()
         self.location.setTextFormat(Qt.PlainText)
         nav = QHBoxLayout()
+        self.history, self.history_index = [], -1
+        self.previous_folder = button("←", lambda: self.go_history(-1))
+        self.next_folder = button("→", lambda: self.go_history(1))
+        nav.addWidget(self.previous_folder)
+        nav.addWidget(self.next_folder)
         self.up = button(tr("↑  Up"), lambda: self.refresh(self.parts[:-1]))
         nav.addWidget(self.up)
         nav.addWidget(self.location, 1)
         nav.addWidget(button(tr("Refresh"), self.refresh))
+        self.folder_search = QLineEdit()
+        self.folder_search.setPlaceholderText(tr("Search this folder"))
+        self.folder_search.setClearButtonEnabled(True)
+        self.folder_search.textChanged.connect(self.filter_folder)
+        nav.addWidget(self.folder_search)
         box.addLayout(nav)
         self.tree = QTreeWidget()
         self.tree.setHeaderLabels([tr("Name"), tr("Size"), tr("Modified")])
@@ -388,9 +407,19 @@ class Window(Servers, QWidget):
         self.tree.setColumnWidth(2, 160)
         self.tree.setColumnWidth(1, 110)
         self.tree.itemDoubleClicked.connect(self.activate)
+        self.tree.setSelectionMode(QTreeWidget.ExtendedSelection)
+        self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.tree.customContextMenuRequested.connect(self.file_menu)
+        self.tree.sortItems(0, Qt.AscendingOrder)
+        self.tree.setSortingEnabled(True)
         box.addWidget(self.tree)
         actions = QHBoxLayout()
         box.addLayout(actions)
+        self.new_folder_btn = button(tr("New folder…"), self.new_folder)
+        self.delete_file_btn = button(tr("Delete"), self.delete_file)
+        self.delete_file_btn.setEnabled(False)
+        actions.addWidget(self.new_folder_btn)
+        actions.addWidget(self.delete_file_btn)
         actions.addStretch()
         self.download_btn = button(tr("↓  Download"), self.download)
         self.download_btn.setEnabled(False)
@@ -409,7 +438,7 @@ class Window(Servers, QWidget):
     def update_download(self):
         count = len(self.selected_files())
         self.download_btn.setEnabled(bool(count))
-        if MAC:
+        if hasattr(self, "delete_file_btn"):
             folders = self.selected_folders()
             self.delete_file_btn.setEnabled(bool(self.saved.get("cloud") if count else folders))
             if not self.future and self.pages.currentIndex() == 1:
@@ -427,15 +456,21 @@ class Window(Servers, QWidget):
             self.tree.setCurrentItem(item)
             item.setSelected(True)
         menu = QMenu(self.tree)
+        def add_action(control):
+            if isinstance(control, QAction):
+                menu.addAction(control)
+            else:
+                menu.addAction(control.text(), control.click)
+
         if item and item.data(0, Qt.UserRole):
             menu.addAction(tr("Open folder"), lambda: self.activate(item, 0))
         if self.selected_files():
-            menu.addAction(self.download_btn)
+            add_action(self.download_btn)
         if self.delete_file_btn.isEnabled() and item:
-            menu.addAction(self.delete_file_btn)
+            add_action(self.delete_file_btn)
         if menu.actions():
             menu.addSeparator()
-        menu.addAction(self.new_folder_btn)
+        add_action(self.new_folder_btn)
         menu.addAction(tr("Upload…"), self.upload)
         menu.addAction(tr("Refresh"), lambda: self.refresh())
         menu.addSeparator()
@@ -555,15 +590,17 @@ class Window(Servers, QWidget):
     def display(self, parts, rows, history_index=None):
         self.parts = parts
         self.set_connected(True)
-        if MAC:
+        if history_index is not None:
+            self.history_index = history_index
+        elif not self.history or self.history[self.history_index] != parts:
+            self.history[self.history_index + 1:] = [parts.copy()]
+            self.history_index += 1
+        self.previous_folder.setEnabled(self.history_index > 0)
+        self.next_folder.setEnabled(self.history_index + 1 < len(self.history))
+        if not MAC:
+            self.folder_search.clear()
+        else:
             host = self.server_title()
-            if history_index is not None:
-                self.history_index = history_index
-            elif not self.history or self.history[self.history_index] != parts:
-                self.history[self.history_index + 1:] = [parts.copy()]
-                self.history_index += 1
-            self.previous_folder.setEnabled(self.history_index > 0)
-            self.next_folder.setEnabled(self.history_index + 1 < len(self.history))
             self.search_action.setChecked(False)
             title = parts[-1] if parts else host
             self.folder_title.setText(title)
@@ -581,9 +618,11 @@ class Window(Servers, QWidget):
         for row in sorted(rows, key=lambda r: (not r["IsDir"], r["Name"].casefold())):
             folder = row["IsDir"]
             size = "" if folder else self.locale().formattedDataSize(row["Size"])
-            item = QTreeWidgetItem([row["Name"], size, row["ModTime"][:16].replace("T", " ")])
+            item = FileItem([row["Name"], size, row["ModTime"][:16].replace("T", " ")])
             item.setIcon(0, self.style().standardIcon(QStyle.SP_DirIcon if folder else QStyle.SP_FileIcon))
             item.setData(0, Qt.UserRole, folder)
+            for column, value in enumerate((row["Name"].casefold(), 0 if folder else row["Size"], row["ModTime"])):
+                item.setData(column, Qt.UserRole + 1, value)
             self.tree.addTopLevelItem(item)
         if MAC:
             self.tree.setFocus()

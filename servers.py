@@ -115,7 +115,7 @@ class Servers:
             name = p["name"] or p["host"]
             if uid == self.store.default:
                 name += "  ·  " + tr("Default")
-            state = "Nous Portal" if p.get("cloud") else tr("Unmounted")
+            state = "Hermes Agent" if p.get("direct") else "Nous Portal" if p.get("cloud") else tr("Unmounted")
             if uid in self.mounts:
                 state = tr("Mounted") if self.mounts[uid]["ready"] else tr("Connecting…")
             elif uid in self.errors:
@@ -140,8 +140,10 @@ class Servers:
         import portal_auth
 
         def focus():
-            import mac_dock
             self.show_window()
+            if sys.platform != "darwin":
+                return
+            import mac_dock
             mac_dock.message(None, mac_dock.c_bool)(
                 mac_dock.application(), mac_dock.selector(b"activateIgnoringOtherApps:"), True)
 
@@ -193,35 +195,54 @@ class Servers:
 
         self.job(tr("Continue in your browser…"), portal_auth.sign_in, authorized, failed)
 
-    def open_cloud(self, origin, name, key=None):
+    def open_cloud(self, origin, name, key=None, user=None):
         if self.future or self.pages.currentIndex() != 2:
             return
-        from cloud import Cloud
+        from cloud import Cloud, Dashboard, dashboard_origin
+        title = "Hermes Agent" if user else "Nous Portal"
         try:
-            session = Cloud(origin, restore=bool(key))
+            if user:
+                origin = dashboard_origin(origin)
+                if origin.startswith("http://"):
+                    warning = ("HTTP передаёт пароль и файлы без шифрования. Продолжить?"
+                               if self.store.language == "ru" else
+                               "HTTP sends passwords and files without encryption. Continue?")
+                    if QMessageBox.question(self, origin, warning, QMessageBox.Yes | QMessageBox.No,
+                                            QMessageBox.No) != QMessageBox.Yes:
+                        return
+                password, ok = QInputDialog.getText(self, origin, tr("Password"), QLineEdit.Password)
+                if not ok:
+                    return
+                session = Dashboard(origin, user, password)
+            else:
+                session = Cloud(origin, restore=bool(key))
         except (OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Nous Portal", str(exc))
+            QMessageBox.warning(self, title, str(exc))
             return
 
         def connected(rows):
             existing = key or next((uid for uid, profile in self.store.servers.items()
-                                    if profile.get("cloud") and profile["host"] == origin), None)
+                                    if profile.get("cloud") and profile["host"] == origin
+                                    and bool(profile.get("direct")) == bool(user)
+                                    and (not user or profile["user"] == user)), None)
             profile = dict(name=name, host=origin, root=session.root, cloud=True)
+            if user:
+                profile.update(direct=True, user=user)
             self.current = self.store.put(existing, profile)
             self.saved = self.store.servers[self.current]
             self.show_window()
             self.drive = session
             if session.storage_error:
-                QMessageBox.warning(self, "Nous Portal", str(session.storage_error))
+                QMessageBox.warning(self, title, str(session.storage_error))
             self.pages.setCurrentIndex(1)
             self.sync_disk()
             self.display([], rows)
 
         def failed(exc):
             self.show_window()
-            QMessageBox.warning(self, "Nous Portal", str(exc))
+            QMessageBox.warning(self, title, str(exc))
 
-        self.job(tr("Connecting…") if key else tr("Continue in your browser…"), session.connect, connected, failed)
+        self.job(tr("Connecting…") if key or user else tr("Continue in your browser…"), session.connect, connected, failed)
 
     def show_servers(self):
         if self.future:
@@ -234,7 +255,10 @@ class Servers:
         if hasattr(self, "history"):
             self.history.clear()
             self.history_index = -1
-            self.search_action.setChecked(False)
+            if hasattr(self, "search_action"):
+                self.search_action.setChecked(False)
+            else:
+                self.folder_search.clear()
         self.tree.clear()
         self.pages.setCurrentIndex(2)
         self.status.setText(tr("Select a server or add a new one."))
@@ -259,8 +283,8 @@ class Servers:
         if key and key not in self.mounts and QMessageBox.question(self, tr("Delete server?"),
                 tr("Only the local profile will be deleted."), QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
             profile = self.store.servers[key]
-            if profile.get("cloud"):
-                from mac_keychain import session
+            if profile.get("cloud") and not profile.get("direct"):
+                from session_store import session
                 try:
                     session(profile["host"], remove=True)
                 except OSError as exc:
@@ -270,15 +294,23 @@ class Servers:
             self.show_servers()
 
     def choose_protocol(self):
-        if sys.platform == "darwin":
-            protocol, ok = QInputDialog.getItem(self, tr("Add…"), tr("Protocol"),
-                                                ["Nous Portal", "SSH"], 0, False)
+        options = ["Hermes Agent (Self-Hosted)", "SSH"]
+        if sys.platform in ("darwin", "win32"):
+            options.insert(0, "Nous Portal")
+        protocol, ok = QInputDialog.getItem(self, tr("Add…"), tr("Protocol"), options, 0, False)
+        if not ok:
+            return
+        if protocol == "Nous Portal":
+            self.portal_login()
+        elif protocol == "SSH":
+            self.edit_new()
+        else:
+            host, ok = QInputDialog.getText(self, "Hermes Agent", "URL", text="http://127.0.0.1:9120")
             if not ok:
                 return
-            if protocol == "Nous Portal":
-                self.portal_login()
-                return
-        self.edit_new()
+            user, ok = QInputDialog.getText(self, "Hermes Agent", tr("Username"))
+            if ok and user.strip():
+                self.open_cloud(host.strip(), user.strip() + " @ " + host.strip(), user=user.strip())
 
     def edit_new(self):
         self.prepare(None)
@@ -322,7 +354,7 @@ class Servers:
             return
         profile = self.store.servers[key]
         if profile.get("cloud"):
-            self.open_cloud(profile["host"], profile["name"], key)
+            self.open_cloud(profile["host"], profile["name"], key, profile["user"] if profile.get("direct") else None)
             return
         if key in self.mounts:
             self.current = key
@@ -474,7 +506,7 @@ class Servers:
         self.process = info["process"] if info else None
         self.target = info["target"] if info else ""
         cloud = bool(self.drive and self.saved.get("cloud"))
-        if hasattr(self, "delete_file_btn"):
+        if hasattr(self, "finder_title"):
             self.finder_title.setVisible(not cloud)
             self.connection.setVisible(not cloud)
             self.delete_file_btn.setVisible(True)

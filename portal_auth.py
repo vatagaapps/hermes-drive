@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import secrets
 import subprocess
+import os
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -79,7 +80,11 @@ def sign_in(origin=None, *, session=False):
             common = dict(client_id=client, redirect_uri=redirect, resource=RESOURCE)
             params.update(common, response_type="code", scope=SCOPE)
             endpoint = PORTAL + "/oauth/authorize"
-        subprocess.run(["/usr/bin/open", endpoint + "?" + urlencode(params)], check=True)
+        url = endpoint + "?" + urlencode(params)
+        if os.name == "nt":
+            os.startfile(url)
+        else:
+            subprocess.run(["/usr/bin/open", url], check=True)
         server.timeout = 0.5
         deadline = time.monotonic() + 180
         while not hasattr(server, "code") and time.monotonic() < deadline:

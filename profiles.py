@@ -75,6 +75,8 @@ class Profiles:
         profile = {k:data.get(k, "") for k in ("name","host","port","user","root","target","mode","key","pin")}
         if data.get("cloud"):
             profile["cloud"] = True
+            if data.get("direct"):
+                profile["direct"] = True
         profile["favorite"] = self.servers.get(key, {}).get("favorite", False)
         self.servers[key] = profile
         if not self.default:

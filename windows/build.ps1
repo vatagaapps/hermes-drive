@@ -14,7 +14,7 @@ Expand-Archive build\rclone.zip build -Force
 $env:PATH = "$PWD\build\$zip;$env:PATH"
 $env:PYTHONUTF8 = '1'
 $env:QT_QPA_PLATFORM = 'offscreen'
-python -m unittest test_drive test_language test_profiles test_fuse
+python -m unittest test_drive test_language test_profiles test_fuse test_windows_browser test_cloud
 python make_icon.py
 python -c "from PIL import Image; Image.open('build/Hermes.iconset/icon_512x512.png').save('build/Hermes.ico')"
 $pythonHome = python -c 'import sys; print(sys.base_prefix)'

@@ -37,6 +37,9 @@ The installer, portable ZIP and checksums are written to `dist/windows/`. On a t
 
 ## Install on Linux
 
+In the Linux development build, choose **Add…** and select **SSH**, **Nous Portal** or **Hermes Agent (Self-Hosted)**. Portal opens the default browser via xdg-open and saves agent sessions through Secret Service (secret-tool). For self-hosted agents use an HTTPS Dashboard URL and enter your password on each connection. Both web connections support in-app transfers up to 16 MiB per file. Mounting requires SSH.
+
+
 Choose a package for your distribution and CPU. Run `uname -m` to check the architecture. GitHub Actions builds the Linux packages. Interactive desktop mounting still needs validation.
 
 | CPU | Debian 13 (APT) | RHEL (DNF, preview) |

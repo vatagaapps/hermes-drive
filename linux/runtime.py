@@ -7,7 +7,8 @@ import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ("main.py", "appearance.py", "language.py", "profiles.py", "servers.py", "drive.py")
+FILES = ("main.py", "appearance.py", "language.py", "profiles.py", "servers.py", "drive.py",
+         "cloud.py", "portal_auth.py", "session_store.py")
 DIGESTS = {
     "amd64": "7d69057e69385f6514a9684c7eaa424d972096b130284bb34dd967c4ed4f9dad",
     "arm64": "1b08be34622f1f9bb9b069a85d036bba822b690790215c18a9418dbaf19505fe",

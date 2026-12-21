@@ -13,13 +13,14 @@ import portal_auth
 
 
 class BrowserLogin(unittest.TestCase):
+    @patch("portal_auth.sys.platform", "linux")
     def test_callback(self):
         for denied, origin in [(False, None), (True, None), (False, "https://demo.agents.nousresearch.com/")]:
             params = {}
             results = []
 
             def browser(cmd, check):
-                self.assertEqual(cmd[0], "/usr/bin/open")
+                self.assertEqual(cmd[0], "xdg-open")
                 if origin:
                     self.assertTrue(cmd[1].startswith(origin + "auth/native/authorize?"))
                 params.update(parse_qs(urlsplit(cmd[1]).query))

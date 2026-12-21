@@ -59,5 +59,7 @@ class LinuxDesktop(TestCase):
             self.assertEqual(shlex.split(launcher.read_text().splitlines()[1])[3],
                              str(home / ".local/lib/hermes-drive/main.py"))
             self.assertTrue((home / ".local/lib/hermes-drive/locales/ru.json").is_file())
+            for module in ("cloud", "portal_auth", "session_store"):
+                self.assertTrue((home / ".local/lib/hermes-drive" / (module + ".py")).is_file())
             self.assertIn(str(launcher), (home / ".local/share/applications/hermes-drive.desktop").read_text())
         subprocess.run(["sh", "-n", "linux/hermes-drive"], check=True)

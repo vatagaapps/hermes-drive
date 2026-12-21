@@ -19,6 +19,7 @@ overrides:
       - openssh-client
       - fuse3
       - xdg-utils
+      - libsecret-tools
   rpm:
     depends:
       - python3 >= 3.9
@@ -26,6 +27,7 @@ overrides:
       - openssh-clients
       - fuse3
       - xdg-utils
+      - /usr/bin/secret-tool
 rpm:
   compression: gzip
 contents:
